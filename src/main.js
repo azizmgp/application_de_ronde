@@ -7888,20 +7888,27 @@ ipcMain.handle('saveRondeData', async (event, rawRondeData) => {
             const progression = rondeData.progression || 0;
             const commentaire = rondeData.commentaire || '';
             const site = rondeData.site || '';
-            const typeId = rondeData.type?.id || rondeData.type_id || null;
+            // type_id : plusieurs sources (obligatoire en offline pour la sync vers le serveur)
+            let typeId = rondeData.type?.id ?? rondeData.type_id ?? rondeData.type_ronde_id ?? null;
+            if (typeId == null && rondeData.data) {
+                const d = typeof rondeData.data === 'string' ? (() => { try { return JSON.parse(rondeData.data); } catch (e) { return {}; } })() : rondeData.data;
+                typeId = d.type_id ?? d.type_ronde_id ?? null;
+            }
 
             // Vérifier si la ronde existe déjà
             const existing = offlineDB.query(
-                'SELECT id FROM rondes_offline WHERE id = ? OR id_lisible = ?',
+                'SELECT id, type_id FROM rondes_offline WHERE id = ? OR id_lisible = ?',
                 [rondeOfflineId, idLisible]
             );
 
             if (existing.length > 0) {
+                const existingTypeId = existing[0].type_id;
+                const finalTypeId = typeId != null ? typeId : existingTypeId;
                 offlineDB.execute(`
                     UPDATE rondes_offline 
-                    SET statut = ?, progression = ?, commentaire = ?, site = ?, data = ?, updated_at = CURRENT_TIMESTAMP
+                    SET statut = ?, progression = ?, commentaire = ?, site = ?, data = ?, type_id = ?, updated_at = CURRENT_TIMESTAMP
                     WHERE id = ?
-                `, [statut, progression, commentaire, site, JSON.stringify(rondeData), rondeOfflineId]);
+                `, [statut, progression, commentaire, site, JSON.stringify(rondeData), finalTypeId, rondeOfflineId]);
             } else {
                 offlineDB.execute(`
                     INSERT INTO rondes_offline 
@@ -8716,8 +8723,8 @@ ipcMain.handle('sync-offline-data', async (event, userEmail) => {
 });
 
 // Handler IPC pour récupérer l'historique des synchronisations
-// Handler IPC pour récupérer l'historique des synchronisations (Adapté pour Action Queue)
-// Handler IPC pour récupérer l'historique des synchronisations (Adapté pour Action Queue - Groupé par Ronde)
+// Lit sync_history (rempli par AutoSyncService) en priorité ; complète avec pending_actions.
+// Pour les entrées "error", si la ronde est devenue synced (après relance), on les affiche en "success" pour qu'elles disparaissent des Échecs.
 ipcMain.handle('get-sync-history', async (event) => {
     try {
         const { getOfflineDB } = require('./db/offline-db-service');
@@ -8727,15 +8734,91 @@ ipcMain.handle('get-sync-history', async (event) => {
             await offlineDB.initialize();
         }
 
-        // Récupérer l'historique aggloméré par Ronde ID
-        // On groupe les actions (Ronde, Fichiers, Emails) qui concernent la même ronde
+        const allCols = offlineDB.query('PRAGMA table_info(sync_history)') || [];
+        const colNames = allCols.map(c => c.name);
+        const hasRondeIdCol = colNames.includes('ronde_id');
+
+        let history = [];
+
+        // Afficher uniquement l'id ronde du rapport (ex. A-0014-O), comme dans le rapport — jamais l'id serveur (27, 198).
+        const looksLikeIdLisible = (s) => s && /[A-Za-z]/.test(s) && !/^\d+$/.test(s);
+        const resolveDisplayLabel = (rondeId, newRondeIdFallback) => {
+            const r = offlineDB.queryOne('SELECT id_lisible FROM rondes_offline WHERE id = ? OR id_lisible = ?', [String(rondeId || ''), String(rondeId || '')]);
+            if (r && r.id_lisible) return r.id_lisible;
+            if (looksLikeIdLisible(newRondeIdFallback)) return String(newRondeIdFallback);
+            if (looksLikeIdLisible(rondeId)) return String(rondeId);
+            return '—';
+        };
+
+        // 1) Lire sync_history (source utilisée par AutoSyncService après "Lancer" / relance)
+        if (hasRondeIdCol) {
+            const fromSyncHistory = offlineDB.query(`
+                SELECT id, user_email, timestamp, ronde_id, new_ronde_id, status, duration_ms, error, photos_count, retries
+                FROM sync_history
+                WHERE ronde_id IS NOT NULL AND ronde_id <> ''
+                ORDER BY timestamp DESC
+                LIMIT 100
+            `);
+            for (const row of fromSyncHistory || []) {
+                let displayStatus = row.status === 'error' ? 'error' : 'success';
+                let rondeId = (row.ronde_id || '').toString().replace(/^"+|"+$/g, '');
+                if (displayStatus === 'error' && rondeId) {
+                    const r = offlineDB.queryOne('SELECT sync_status FROM rondes_offline WHERE id = ? OR id_lisible = ?', [rondeId, rondeId]);
+                    if (r && r.sync_status === 'synced') displayStatus = 'success';
+                }
+                const idLisible = resolveDisplayLabel(rondeId, row.new_ronde_id);
+                history.push({
+                    id: rondeId,
+                    user_email: row.user_email || 'Système',
+                    timestamp: row.timestamp,
+                    status: displayStatus,
+                    rondes: 1,
+                    error: row.error || null,
+                    duration_ms: row.duration_ms || null,
+                    details: { type: 'SYNC_HISTORY', ronde_id: rondeId, id_lisible: idLisible }
+                });
+            }
+        } else {
+            const fromSyncHistory = offlineDB.query(`
+                SELECT id, user_email, timestamp, status, synced_rondes, duration_ms, error_message, details
+                FROM sync_history
+                ORDER BY timestamp DESC
+                LIMIT 100
+            `);
+            for (const row of fromSyncHistory || []) {
+                let details = {};
+                try {
+                    details = row.details ? JSON.parse(row.details) : {};
+                } catch (e) { }
+                const rondeId = details.ronde_id || details.id_lisible || row.id;
+                const rondeIdStr = rondeId != null ? String(rondeId) : '';
+                let displayStatus = row.status === 'error' ? 'error' : 'success';
+                if (displayStatus === 'error' && rondeIdStr) {
+                    const r = offlineDB.queryOne('SELECT sync_status FROM rondes_offline WHERE id = ? OR id_lisible = ?', [rondeIdStr, rondeIdStr]);
+                    if (r && r.sync_status === 'synced') displayStatus = 'success';
+                }
+                const idLisible = resolveDisplayLabel(rondeIdStr, details.new_ronde_id);
+                history.push({
+                    id: rondeIdStr,
+                    user_email: row.user_email || 'Système',
+                    timestamp: row.timestamp,
+                    status: displayStatus,
+                    rondes: row.synced_rondes || 1,
+                    error: row.error_message || null,
+                    duration_ms: row.duration_ms || null,
+                    details: { type: 'SYNC_HISTORY', ronde_id: rondeIdStr, ...details, id_lisible: idLisible }
+                });
+            }
+        }
+
+        // 2) Compléter avec pending_actions (si pas d'entrée sync_history pour une ronde, ou pour avoir les deux flux)
+        const historyRondeIds = new Set(history.map(h => (h.id || '').toString()));
         const historyGroups = offlineDB.query(`
             SELECT 
                 json_extract(payload, '$.ronde_id') as ronde_id,
                 MAX(json_extract(payload, '$.id_lisible')) as id_lisible,
                 MAX(json_extract(payload, '$.user_email')) as user_email,
                 MAX(updated_at) as timestamp,
-                MIN(status) as worst_status, -- Si un seul est ERROR, ce sera ERROR (car 'E' < 'P' < 'D' mais attention 'DONE' vs 'ERROR'... on gère en JS ou CASE)
                 SUM(CASE WHEN status = 'ERROR' THEN 1 ELSE 0 END) as error_count,
                 SUM(CASE WHEN type = 'SYNC_RONDE' THEN 1 ELSE 0 END) as ronde_count,
                 SUM(CASE WHEN type = 'SYNC_FILE' THEN 1 ELSE 0 END) as file_count,
@@ -8748,34 +8831,35 @@ ipcMain.handle('get-sync-history', async (event) => {
             ORDER BY timestamp DESC
             LIMIT 50
         `);
-
-        // Transformation pour compatibilité UI
-        const history = historyGroups.map(h => {
-            // Déterminer le statut global du groupe
-            // Si error_count > 0 => 'error'
+        for (const h of historyGroups || []) {
+            let rondeId = (h.ronde_id || '').toString().replace(/^"+|"+$/g, '');
+            if (historyRondeIds.has(rondeId)) continue;
             const status = h.error_count > 0 ? 'error' : 'success';
-            const rondeIdDisplay = h.id_lisible || h.ronde_id || 'Inconnue';
-
-            return {
-                id: h.ronde_id, // On utilise l'ID de la ronde comme ID de l'item historique
+            let displayStatus = status;
+            if (displayStatus === 'error' && rondeId) {
+                const r = offlineDB.queryOne('SELECT sync_status FROM rondes_offline WHERE id = ? OR id_lisible = ?', [rondeId, rondeId]);
+                if (r && r.sync_status === 'synced') displayStatus = 'success';
+            }
+            const idLisibleFromPayload = (h.id_lisible || '').toString().replace(/^"+|"+$/g, '');
+            const rondeIdDisplay = resolveDisplayLabel(rondeId, idLisibleFromPayload || undefined);
+            const errorMsg = (h.error_messages && String(h.error_messages).trim()) ? String(h.error_messages).substring(0, 500) : null;
+            history.push({
+                id: rondeId,
                 user_email: h.user_email || 'Système',
                 timestamp: h.timestamp,
-                status: status,
-                rondes: h.ronde_count,
+                status: displayStatus,
+                rondes: h.ronde_count || 1,
                 mesures: 0,
                 fichiers: h.file_count,
                 rapports: h.rapport_count,
-                error: h.error_messages ? h.error_messages.substring(0, 200) : null, // Limiter la taille
+                error: errorMsg,
                 duration_ms: null,
-                details: {
-                    type: 'RONDE_AGGREGATE',
-                    info: `Ronde ${rondeIdDisplay}`,
-                    ronde_id: h.ronde_id
-                }
-            };
-        });
+                details: { type: 'RONDE_AGGREGATE', info: `Ronde ${rondeIdDisplay}`, ronde_id: rondeId, id_lisible: rondeIdDisplay }
+            });
+        }
 
-        // Ajouter les actions orphelines (qui n'ont pas de ronde_id) si besoin, mais pour l'instant on se concentre sur les rondes
+        history.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        history = history.slice(0, 100);
 
         return {
             success: true,
@@ -8920,17 +9004,17 @@ ipcMain.handle('get-offline-status', async (event) => {
  */
 ipcMain.handle('start-auto-sync', async (event, options = {}) => {
     try {
-        console.log(`[AUTO-SYNC] Déclenchement par: ${options.source || 'manuel'}`);
+        console.log(`[AUTO-SYNC] Déclenchement par: ${options.source || 'manuel'} (envoi des rondes offline vers le serveur uniquement)`);
         
         const { getAutoSyncService } = require('./services/auto-sync-service');
         const syncService = getAutoSyncService();
         
-        // Scanner les rondes offline
+        // Scanner UNIQUEMENT les rondes offline en attente d'envoi (pas de sync complète de la base)
         const rondes = await syncService.scanAndQueueOfflineRondes();
         
         if (rondes.length === 0) {
-            console.log('[AUTO-SYNC] Aucune ronde à synchroniser');
-            return { success: true, rondesCount: 0, message: 'Aucune ronde à synchroniser' };
+            console.log('[AUTO-SYNC] Aucune ronde offline en attente à envoyer');
+            return { success: true, rondesCount: 0, message: 'Aucune ronde offline à envoyer vers le serveur' };
         }
         
         // Démarrer la synchronisation (asynchrone, non-bloquant)

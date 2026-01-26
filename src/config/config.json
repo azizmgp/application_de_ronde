@@ -5,7 +5,7 @@
       "name": "Local",
       "description": "Serveur local avec pack universel",
       "postgres": {
-        "host": "172.20.10.3",
+        "host": "192.168.27.141",
         "port": 5433,
         "database": "rondes_db",
         "user": "rondes_user",
@@ -13,7 +13,7 @@
         "ssl": false
       },
       "minio": {
-        "endpoint": "172.20.10.3",
+        "endpoint": "192.168.27.141",
         "port": 9002,
         "useSSL": false,
         "accessKey": "minioadminn",
@@ -22,9 +22,9 @@
         "bucketExports": "ronde-exports"
       },
       "api": {
-        "host": "172.20.10.3",
+        "host": "192.168.27.141",
         "port": 3000,
-        "baseUrl": "http://172.20.10.3:3000"
+        "baseUrl": "http://192.168.27.141:3000"
       }
     }
   },

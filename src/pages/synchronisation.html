@@ -6,361 +6,47 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Synchronisation - Application de Ronde</title>
     <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="../css/historique.css">
+    <link rel="stylesheet" href="../styles/page_accueil.css">
+    <link rel="stylesheet" href="../styles/synchronisation.css">
     <style>
-        /* Icônes de secours si FontAwesome ne charge pas */
-        .fa-sync-alt:before {
-            content: "🔄";
-        }
-
-        .fa-check-circle:before {
-            content: "✓";
-        }
-
-        .fa-times-circle:before {
-            content: "✗";
-        }
-
-        .fa-sync:before {
-            content: "🔄";
-        }
-
-        .fa-circle:before {
-            content: "●";
-        }
-
-        .fa-pause:before {
-            content: "⏸";
-        }
-
-        .fa-play:before {
-            content: "▶";
-        }
-
-        .fa-filter:before {
-            content: "🔍";
-        }
-
-        .fa-calendar-alt:before {
-            content: "📅";
-        }
-
-        .fa-arrow-right:before {
-            content: "→";
-        }
-
-        .fa-trash:before {
-            content: "🗑️";
-        }
-
-        .fa-spinner:before {
-            content: "⏳";
-        }
-
-        .fa-history:before {
-            content: "⟲";
-        }
-
-        .fa-info-circle:before {
-            content: "ℹ️";
-        }
-
-        .fa-redo:before {
-            content: "↻";
-        }
-
-        /* Styles de base */
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f9f9f9;
-            color: #333;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 4rem auto 2rem;
-            padding: 1rem;
-        }
-
-        /* Contrôles compacts */
-        .compact-controls {
-            background: white;
-            border: 1px solid #e9ecef;
-            border-radius: 12px;
-            padding: 1rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        }
-
-        .controls-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1rem;
-        }
-
-        .stats-mini {
-            display: flex;
-            gap: 2rem;
-        }
-
-        .stat-mini {
-            display: flex;
-            align-items: center;
-            gap: 0.8rem;
-        }
-
-        .stat-mini i {
-            font-size: 1.5rem;
-            color: #4CAF50;
-        }
-
-        .stat-content {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .stat-number {
-            font-size: 1.5rem;
-            font-weight: 700;
-            color: #2c3e50;
-            line-height: 1;
-        }
-
-        .stat-label {
-            font-size: 0.8rem;
-            color: #6c757d;
-            margin-top: 0.2rem;
-        }
-
-        .stat-mini:nth-child(1) i {
-            color: #4CAF50;
-        }
-
-        .stat-mini:nth-child(1) .stat-number {
-            color: #4CAF50;
-        }
-
-        .stat-mini:nth-child(2) i {
-            color: #28a745;
-        }
-
-        .stat-mini:nth-child(2) .stat-number {
-            color: #28a745;
-        }
-
-        .stat-mini:nth-child(3) i {
-            color: #dc3545;
-        }
-
-        .stat-mini:nth-child(3) .stat-number {
-            color: #dc3545;
-        }
-
-        /* Filtres */
-        .filters-mini {
-            display: flex;
-            gap: 0.8rem;
-            align-items: center;
-        }
-
-        .filter-btn {
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.6rem 1rem;
-            border: 1px solid #dee2e6;
-            border-radius: 8px;
-            background: #f8f9fa;
-            color: #495057;
-            font-size: 0.9rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .filter-btn:hover {
-            background: #e9ecef;
-            border-color: #adb5bd;
-            transform: translateY(-1px);
-        }
-
-        .search-bar {
-            display: flex;
-            align-items: center;
-            gap: 0.8rem;
-            padding: 0.8rem 1rem;
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 8px;
-            transition: all 0.2s ease;
-        }
-
-        .search-bar:focus-within {
-            border-color: #4CAF50;
-            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.1);
-        }
-
-        .search-bar input,
-        .search-bar select {
-            flex: 1;
-            border: none;
-            outline: none;
-            background: transparent;
-            font-size: 0.9rem;
-            color: #495057;
-        }
-
-        /* Tableau */
-        .rapports-table {
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-            overflow: hidden;
-            margin-bottom: 1rem;
-        }
-
-        .rapports-table table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .rapports-table th,
-        .rapports-table td {
-            padding: 1rem;
-            text-align: left;
-            border-bottom: 1px solid #e9ecef;
-        }
-
-        .rapports-table th {
-            background-color: #b8f1ba;
-            font-weight: 600;
-            color: #000000;
-            font-size: 1rem;
-            padding: 12px 8px;
-            cursor: pointer;
-            user-select: none;
-            transition: background-color 0.2s ease;
-            border-bottom: 2px solid #b5b6b6;
-        }
-
-        .rapports-table th i {
-            font-weight: 300;
-            margin-right: 8px;
-        }
-
-        .rapports-table th:hover {
-            background-color: #a8e5aa;
-        }
-
-        .rapports-table tr:hover {
-            background-color: #f8f9fa;
-        }
-
-        .rapports-table tr:last-child td {
-            border-bottom: none;
-        }
-
-        /* Actions */
-        .action-btn {
-            padding: 0.5rem 1rem;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
-        }
-
-        .action-btn.danger {
-            background-color: #dc3545;
-            color: white;
-        }
-
-        .action-btn.danger:hover {
-            background-color: #c82333;
-        }
-
-        .action-btn.secondary {
-            background-color: #6c757d;
-            color: white;
-        }
-
-        .action-btn.secondary:hover {
-            background-color: #5a6268;
-        }
-
-        /* État vide */
-        .empty-state {
-            text-align: center;
-            padding: 3rem 1rem;
-            color: #6c757d;
-        }
-
-        .empty-state i {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-            opacity: 0.5;
-        }
-
-        /* Live sync panel */
-        .live-sync-panel {
-            background: #e8f5e9;
-            border: 1px solid #c8e6c9;
-            border-radius: 8px;
-            padding: 1rem;
-            margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .live-sync-panel.paused {
-            background: #fff3cd;
-            border-color: #ffeeba;
-        }
-
-        .live-sync-info {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-            flex: 1;
-        }
-
-        .status-badge {
-            padding: 4px 10px;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            text-transform: uppercase;
-        }
-
-        .status-badge.success {
-            background: #d4edda;
-            color: #155724;
-        }
-
-        .status-badge.error {
-            background: #f8d7da;
-            color: #721c24;
-        }
+        .top-green-bar { position: fixed; top: 0; left: 0; z-index: 100; width: 100%; }
+        body .container { margin-top: var(--nav-height, 56px); }
     </style>
 </head>
 
-<body>
-
-    <div class="nav-bar">
-        <a href="javascript:history.back()" class="nav-btn" title="Retour">
-            <i class="fas fa-arrow-left"></i> Retour
+<body class="page-sync">
+    <div class="top-green-bar">
+        <div class="profile-section">
+            <img src="../assets/logo_mgp.png" alt="Logo" class="profile-img">
+            <span id="user-info" class="user-info"></span>
+            <span class="user-sep">|</span>
+            <span id="user-role" class="user-role"></span>
+        </div>
+        <a href="page_accueil.html" class="nav-link-accueil" style="margin-left:auto; margin-right:12px; color:white; text-decoration:none; display:flex; align-items:center; gap:8px; font-size:0.9rem;">
+            <i class="fas fa-home"></i> Accueil
         </a>
-        <h1 class="nav-title">
-            <i class="fas fa-sync-alt"></i>
-            Historique des Synchronisations
-        </h1>
-        <div class="nav-actions">
-            <a href="page_accueil.html" class="nav-btn" title="Accueil">
-                <i class="fas fa-home"></i> Accueil
-            </a>
+        <button id="btn-logout" class="btn-logout">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Déconnexion</span>
+        </button>
+    </div>
+
+    <!-- Bannière progression sync (fixe sous la barre verte, visible pendant la sync) -->
+    <div class="sync-progress-banner" id="syncProgressBanner" style="display: none;">
+        <div class="sync-progress-banner-inner">
+            <div class="sync-progress-head">
+                <i class="fas fa-sync-alt fa-spin"></i>
+                <strong id="syncProgressTitle">Synchronisation en cours</strong>
+                <span class="sync-progress-queue" id="syncProgressQueue"></span>
+            </div>
+            <p class="sync-progress-step" id="syncProgressStep">—</p>
+            <div class="sync-progress-bar-wrap">
+                <div class="sync-progress-bar" id="syncProgressBar" style="width: 0%;"></div>
+            </div>
+            <div class="sync-progress-actions">
+                <button type="button" class="action-btn secondary" id="syncPauseBtn" onclick="togglePauseSync()" style="display: none;"><i class="fas fa-pause"></i> Pause</button>
+                <button type="button" class="action-btn secondary" id="syncResumeBtn" onclick="togglePauseSync()" style="display: none;"><i class="fas fa-play"></i> Reprendre</button>
+            </div>
         </div>
     </div>
 
@@ -407,13 +93,11 @@
                     <strong id="syncStatusTitle">Synchronisation en attente</strong>
                     <span id="syncStepText" style="font-size: 0.85rem; color: #666;">-</span>
                 </div>
-                <div style="display: flex; gap: 0.5rem;">
-                    <button class="action-btn secondary" id="pauseBtn" onclick="togglePauseSync()"
-                        style="display:none;">
+                <div class="live-sync-actions">
+                    <button class="action-btn secondary" id="pauseBtn" onclick="togglePauseSync()" style="display:none;">
                         <i class="fas fa-pause"></i>
                     </button>
-                    <button class="action-btn secondary" id="resumeBtn" onclick="togglePauseSync()"
-                        style="display:none;">
+                    <button class="action-btn secondary" id="resumeBtn" onclick="togglePauseSync()" style="display:none;">
                         <i class="fas fa-play"></i>
                     </button>
                 </div>
@@ -429,17 +113,20 @@
                 </select>
             </div>
 
-            <div style="display: flex; gap: 0.8rem; margin-top: 1rem;">
-                <div class="search-bar" style="flex: 1;">
+            <div class="filters-date-row">
+                <div class="search-bar">
                     <i class="fas fa-calendar-alt"></i>
                     <input type="date" id="filterDateFrom" placeholder="Date de">
                 </div>
-                <div class="search-bar" style="flex: 1;">
+                <div class="search-bar">
                     <i class="fas fa-arrow-right"></i>
                     <input type="date" id="filterDateTo" placeholder="Date à">
                 </div>
                 <button class="action-btn secondary" onclick="loadSyncHistory()">
                     <i class="fas fa-sync"></i> Actualiser
+                </button>
+                <button class="action-btn secondary" id="btnResetDateFilter" type="button" title="Réinitialiser les filtres date et statut">
+                    <i class="fas fa-undo"></i> Réinitialiser filtres
                 </button>
                 <button class="action-btn danger" onclick="clearSyncHistory()">
                     <i class="fas fa-trash"></i> Vider
@@ -465,9 +152,9 @@
                 </tbody>
             </table>
 
-            <div id="loadingState" style="padding: 3rem; text-align: center; color: #666; display: none;">
+            <div id="loadingState" class="sync-loading-state" style="display: none;">
                 <i class="fas fa-spinner fa-spin fa-2x"></i>
-                <p style="margin-top: 1rem;">Chargement...</p>
+                <p>Chargement...</p>
             </div>
             <div id="emptyState" class="empty-state" style="display: none;">
                 <i class="fas fa-history"></i>
@@ -482,14 +169,50 @@
         let syncStatus = null;
         let updateInterval = null;
 
+        function formatUserDisplay(prenom, nom) {
+            const prenomMaj = prenom ? prenom.charAt(0).toUpperCase() + prenom.slice(1).toLowerCase() : '';
+            const nomMaj = nom ? nom.toUpperCase() : '';
+            return `${prenomMaj} ${nomMaj}`.trim();
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const userInfo = document.getElementById('user-info');
+            const userRole = document.getElementById('user-role');
+            if (user && user.nom && user.prenom) {
+                if (userInfo) userInfo.textContent = formatUserDisplay(user.prenom, user.nom);
+                if (userRole) userRole.textContent = user.role && user.role.toLowerCase() === 'user' ? 'Opérateur' : (user.role || '');
+            }
+            const btnLogout = document.getElementById('btn-logout');
+            if (btnLogout) {
+                btnLogout.onclick = function () {
+                    localStorage.removeItem('user');
+                    window.electron.invoke('navigate', 'login.html').catch(function () { window.location = 'login.html'; });
+                };
+            }
+            var filterStatus = document.getElementById('filterStatus');
+            var filterDateFrom = document.getElementById('filterDateFrom');
+            var filterDateTo = document.getElementById('filterDateTo');
+            if (filterStatus) filterStatus.addEventListener('change', function () { displaySyncs(allSyncs); });
+            if (filterDateFrom) filterDateFrom.addEventListener('change', function () { displaySyncs(allSyncs); });
+            if (filterDateTo) filterDateTo.addEventListener('change', function () { displaySyncs(allSyncs); });
+            var btnResetDateFilter = document.getElementById('btnResetDateFilter');
+            if (btnResetDateFilter) {
+                btnResetDateFilter.addEventListener('click', resetDateAndStatusFilters);
+            }
             loadSyncHistory();
             initAutoSync();
         });
 
-        document.getElementById('filterStatus').addEventListener('change', () => displaySyncs(allSyncs));
-        document.getElementById('filterDateFrom').addEventListener('change', () => displaySyncs(allSyncs));
-        document.getElementById('filterDateTo').addEventListener('change', () => displaySyncs(allSyncs));
+        function resetDateAndStatusFilters() {
+            var from = document.getElementById('filterDateFrom');
+            var to = document.getElementById('filterDateTo');
+            var status = document.getElementById('filterStatus');
+            if (from) from.value = '';
+            if (to) to.value = '';
+            if (status) status.value = 'all';
+            displaySyncs(allSyncs);
+        }
 
         async function loadSyncHistory() {
             const loadingState = document.getElementById('loadingState');
@@ -564,10 +287,12 @@
 
                 let rondesList = getRondeDetails(sync);
                 let rondeIds = getRondeIds(sync);
+                var errorText = getSyncErrorText(sync);
+                var errorDisplay = errorText || 'Aucun détail enregistré';
 
-                let errorInfo = '';
-                if (!isSuccess && sync.error) {
-                    errorInfo = `<i class="fas fa-info-circle" style="color:#dc3545; margin-left:8px; cursor:help;" title="${escapeHtml(sync.error)}"></i>`;
+                var errorInfo = '';
+                if (!isSuccess) {
+                    errorInfo = '<button type="button" class="sync-error-detail-btn" title="Voir le détail de l\'erreur" data-sync-error="' + escapeAttr(errorDisplay) + '" onclick="showSyncErrorDetail(this)"><i class="fas fa-info-circle"></i></button>';
                 }
 
                 tr.innerHTML = `
@@ -586,7 +311,7 @@
                     <td>${durationStr}</td>
                     <td style="text-align: right;">
                         ${!isSuccess ? `
-                            <button class="action-btn secondary" style="padding: 4px 8px;" onclick="retrySync(${JSON.stringify(rondeIds)})" title="Relancer">
+                            <button class="action-btn secondary" style="padding: 4px 8px;" data-ronde-ids="${escapeAttr(JSON.stringify(rondeIds))}" onclick="retrySyncFromButton(this)" title="Relancer">
                                 <i class="fas fa-redo"></i>
                             </button>
                         ` : ''}
@@ -603,18 +328,30 @@
             document.getElementById('errorSyncs').textContent = validSyncs.filter(s => s.status === 'error').length;
         }
 
+        // Afficher uniquement l'id ronde du rapport (ex. A-0014-O). Les numéros (200, 199) ou id serveur → "—".
+        function looksLikeIdLisible(s) {
+            if (s == null || s === '') return false;
+            var t = String(s).trim();
+            return /[A-Za-z]/.test(t) && !/^\d+(\.\d+)?$/.test(t);
+        }
         function getRondeDetails(sync) {
             try {
                 if (sync.details) {
                     const details = typeof sync.details === 'string' ? JSON.parse(sync.details) : sync.details;
                     if (details.rondes && Array.isArray(details.rondes.synced)) {
-                        return details.rondes.synced.map(r => r.id_lisible || r.id || 'Inconnue');
-                    } else if (details.id_lisible) {
-                        return [details.id_lisible];
+                        return details.rondes.synced.map(function (r) {
+                            var v = r.id_lisible || r.id || 'Inconnue';
+                            return looksLikeIdLisible(v) ? v : '—';
+                        });
+                    }
+                    if (details.id_lisible != null) {
+                        var v = details.id_lisible;
+                        return [looksLikeIdLisible(v) ? String(v) : '—'];
                     }
                 }
             } catch (e) { }
-            return sync.id ? [sync.id] : ['-'];
+            var fallback = sync.id != null ? sync.id : '-';
+            return [looksLikeIdLisible(fallback) ? String(fallback) : '—'];
         }
 
         function getRondeIds(sync) {
@@ -631,11 +368,52 @@
             return [sync.id];
         }
 
+        /** Retourne le texte d'erreur à afficher (plusieurs sources possibles côté backend) */
+        function getSyncErrorText(sync) {
+            if (sync.error && String(sync.error).trim()) return String(sync.error).trim();
+            if (sync.error_message && String(sync.error_message).trim()) return String(sync.error_message).trim();
+            try {
+                if (sync.details) {
+                    const d = typeof sync.details === 'string' ? JSON.parse(sync.details) : sync.details;
+                    if (d.error) return String(d.error).trim();
+                    if (d.last_error) return String(d.last_error).trim();
+                }
+            } catch (e) { }
+            return '';
+        }
+
+        function showSyncErrorDetail(btn) {
+            var raw = btn.getAttribute('data-sync-error');
+            if (!raw) return;
+            try {
+                var decoded = raw.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+            } catch (e) { decoded = raw; }
+            var text = decoded || 'Aucun détail d\'erreur enregistré.';
+            alert('Détail de l\'erreur de synchronisation:\n\n' + text);
+        }
+
         function escapeHtml(text) {
             if (!text) return '';
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
+        }
+
+        function escapeAttr(text) {
+            if (text == null) return '';
+            var s = String(text);
+            return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function retrySyncFromButton(btn) {
+            var val = btn.getAttribute('data-ronde-ids');
+            if (!val) return;
+            try {
+                var ids = JSON.parse(val);
+                retrySync(ids);
+            } catch (e) {
+                console.error('retrySyncFromButton:', e);
+            }
         }
 
         async function clearSyncHistory() {
@@ -675,12 +453,20 @@
             const stepText = document.getElementById('syncStepText');
             const pauseBtn = document.getElementById('pauseBtn');
             const resumeBtn = document.getElementById('resumeBtn');
+            const banner = document.getElementById('syncProgressBanner');
+            const bannerTitle = document.getElementById('syncProgressTitle');
+            const bannerStep = document.getElementById('syncProgressStep');
+            const bannerBar = document.getElementById('syncProgressBar');
+            const bannerQueue = document.getElementById('syncProgressQueue');
+            const syncPauseBtn = document.getElementById('syncPauseBtn');
+            const syncResumeBtn = document.getElementById('syncResumeBtn');
 
             section.style.display = 'flex';
 
             if (!status || !status.success) {
                 dot.style.color = '#dc3545';
                 title.textContent = 'Service Sync inactif';
+                if (banner) { banner.style.display = 'none'; document.body.classList.remove('sync-banner-visible'); }
                 return;
             }
 
@@ -688,11 +474,25 @@
                 section.classList.remove('paused');
                 dot.style.color = '#28a745';
                 title.textContent = 'Synchronisation en cours...';
+                var stepMsg = status.progressMessage || (status.currentSync ? (status.currentSync.id_lisible || '') + ' : ' + (status.currentSync.message || '') : '');
                 if (status.currentSync) {
-                    stepText.textContent = `${status.currentSync.id_lisible || ''} : ${status.currentSync.message || ''}`;
+                    stepText.textContent = (status.currentSync.id_lisible || '') + ' : ' + (status.progressMessage || status.currentSync.message || '');
+                } else {
+                    stepText.textContent = stepMsg;
                 }
                 pauseBtn.style.display = 'inline-flex';
                 resumeBtn.style.display = 'none';
+                if (banner) {
+                    banner.style.display = 'block';
+                    banner.classList.remove('paused');
+                    document.body.classList.add('sync-banner-visible');
+                    if (bannerTitle) bannerTitle.textContent = 'Synchronisation en cours';
+                    if (bannerStep) bannerStep.textContent = (status.currentSync ? status.currentSync.id_lisible + ' — ' : '') + (status.progressMessage || '—');
+                    if (bannerBar) bannerBar.style.width = (status.progressPercent != null ? status.progressPercent : 0) + '%';
+                    if (bannerQueue) bannerQueue.textContent = status.queueLength > 0 ? status.queueLength + ' ronde(s) en attente' : '';
+                    if (syncPauseBtn) syncPauseBtn.style.display = 'inline-flex';
+                    if (syncResumeBtn) syncResumeBtn.style.display = 'none';
+                }
             } else if (status.isPaused) {
                 section.classList.add('paused');
                 dot.style.color = '#ffc107';
@@ -700,17 +500,39 @@
                 stepText.textContent = '';
                 pauseBtn.style.display = 'none';
                 resumeBtn.style.display = 'inline-flex';
+                if (banner) {
+                    banner.style.display = 'block';
+                    banner.classList.add('paused');
+                    document.body.classList.add('sync-banner-visible');
+                    if (bannerTitle) bannerTitle.textContent = 'Synchronisation en pause';
+                    if (bannerStep) bannerStep.textContent = status.queueLength > 0 ? status.queueLength + ' ronde(s) en attente' : 'Reprendre pour continuer';
+                    if (syncPauseBtn) syncPauseBtn.style.display = 'none';
+                    if (syncResumeBtn) syncResumeBtn.style.display = 'inline-flex';
+                }
             } else {
                 section.classList.remove('paused');
                 dot.style.color = '#6c757d';
-                title.textContent = status.queueLength > 0 ? `${status.queueLength} ronde(s) en attente` : 'Synchronisation en attente';
+                title.textContent = status.queueLength > 0 ? status.queueLength + ' ronde(s) en attente' : 'Synchronisation en attente';
                 stepText.textContent = '';
                 pauseBtn.style.display = 'none';
                 resumeBtn.style.display = 'none';
+                if (banner) {
+                    banner.style.display = 'none';
+                    document.body.classList.remove('sync-banner-visible');
+                }
             }
         }
 
         function handleSyncEvent(event) {
+            if (event.type === 'sync-progress' && event.data) {
+                var banner = document.getElementById('syncProgressBanner');
+                var bannerStep = document.getElementById('syncProgressStep');
+                var bannerBar = document.getElementById('syncProgressBar');
+                if (banner && banner.style.display === 'block') {
+                    if (bannerStep) bannerStep.textContent = (event.data.ronde ? event.data.ronde.id_lisible + ' — ' : '') + (event.data.message || '');
+                    if (bannerBar) bannerBar.style.width = (event.data.percent != null ? event.data.percent : 0) + '%';
+                }
+            }
             refreshSync();
             if (event.type === 'sync-completed' || event.type === 'ronde-synced') {
                 loadSyncHistory();

@@ -8,6 +8,10 @@ function injectNavBar() {
         document.body.classList.add('page-accueil');
         return;
     }
+    // Ne pas injecter si la page a déjà la barre verte (ex: synchronisation.html)
+    if (document.querySelector('.top-green-bar')) {
+        return;
+    }
 
     const nav = document.createElement('nav');
     nav.className = 'nav-bar';

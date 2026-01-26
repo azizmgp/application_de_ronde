@@ -25,13 +25,17 @@ class AutoSyncService extends EventEmitter {
             throttleDelay: 500,
             maxConcurrentUploads: 3
         };
+        this.lastProgressMessage = '';
+        this.lastProgressPercent = 0;
     }
 
     /**
-     * Scanner et ajouter les rondes offline non synchronisées à la file
+     * Scanner et ajouter à la file UNIQUEMENT les rondes terminées en mode offline
+     * qui n'ont pas encore été envoyées au serveur (sync_status pending ou error).
+     * Ne synchronise PAS toute la base : uniquement offline → serveur (push).
      */
     async scanAndQueueOfflineRondes() {
-        console.log('[AUTO-SYNC] 🔍 Scan des rondes offline...');
+        console.log('[AUTO-SYNC] 🔍 Scan des rondes offline à envoyer vers le serveur (pas de sync complète de la base)...');
         
         try {
             const { getOfflineDB } = require('../db/offline-db-service');
@@ -41,9 +45,16 @@ class AutoSyncService extends EventEmitter {
                 await offlineDB.initialize();
             }
 
-            // Récupérer toutes les rondes non synchronisées ou échouées
-            // Note: On synchronise toutes les rondes offline terminées, avec ou sans suffixe -O
-            // On inclut aussi les rondes échouées (sync_status = 'error') pour permettre la relance
+            // Uniquement les rondes terminées en local et pas encore synchronisées (ou en erreur)
+            // Chaque clic sur "Lancer" refait un SCAN : on compte combien ont sync_status 'pending' vs 'error'.
+            // Le nombre affiché = toutes celles qui ne sont pas encore 'synced' (donc à envoyer ou à réessayer).
+            const countPending = (offlineDB.queryOne(
+                `SELECT COUNT(*) as count FROM rondes_offline WHERE sync_status = 'pending' AND statut = 'terminee'`
+            ) || {}).count ?? 0;
+            const countError = (offlineDB.queryOne(
+                `SELECT COUNT(*) as count FROM rondes_offline WHERE sync_status = 'error' AND statut = 'terminee'`
+            ) || {}).count ?? 0;
+
             const rondes = offlineDB.query(`
                 SELECT 
                     r.*,
@@ -55,7 +66,7 @@ class AutoSyncService extends EventEmitter {
                 ORDER BY r.date_debut DESC
             `);
 
-            console.log(`[AUTO-SYNC] 📊 ${rondes.length} ronde(s) trouvée(s)`);
+            console.log(`[AUTO-SYNC] 📊 ${rondes.length} ronde(s) à envoyer (${countPending} en attente, ${countError} en échec à réessayer)`);
 
             if (rondes.length === 0) {
                 this.stats.total = 0;
@@ -218,20 +229,21 @@ class AutoSyncService extends EventEmitter {
         try {
             // Étape 1: Créer la ronde dans PostgreSQL (10%)
             this.emitProgress(ronde, 10, 'Création ronde dans PostgreSQL...');
-            newRondeId = await this.createRondeInPostgres(ronde);
-            
+            const { newRondeId: id, typeIdUsed } = await this.createRondeInPostgres(ronde);
+            newRondeId = id;
+
             // Étape 2: Upload photos (60%)
             this.emitProgress(ronde, 20, 'Upload des photos...');
             await this.uploadPhotos(ronde, newRondeId);
-            
+
             // Étape 3: Migrer le rapport (20%)
             this.emitProgress(ronde, 80, 'Migration du rapport...');
             await this.migrateRapport(ronde, newRondeId);
-            
-            // Étape 4: Mise à jour SQLite local (10%)
+
+            // Étape 4: Mise à jour SQLite local (dont type_id si on a utilisé un repli)
             this.emitProgress(ronde, 90, 'Mise à jour locale...');
-            await this.updateLocalStatus(ronde, newRondeId);
-            
+            await this.updateLocalStatus(ronde, newRondeId, typeIdUsed);
+
             this.emitProgress(ronde, 100, 'Terminé ✅');
 
             const duration = Date.now() - startTime;
@@ -264,6 +276,37 @@ class AutoSyncService extends EventEmitter {
             console.warn('[AUTO-SYNC] Erreur parsing data JSON:', e);
         }
 
+        // type_id obligatoire en PostgreSQL : ronde.type_id, sinon depuis data (type_ronde_id / type_id)
+        let typeId = ronde.type_id != null ? ronde.type_id : (parsedData.type_id ?? parsedData.type_ronde_id ?? null);
+        if (typeId == null) {
+            const { getOfflineDB } = require('../db/offline-db-service');
+            const offlineDB = getOfflineDB();
+            if (offlineDB.isInitialized && (ronde.id || ronde.id_lisible)) {
+                const row = offlineDB.query(
+                    'SELECT type_id FROM rondes_offline WHERE id = ? OR id_lisible = ? LIMIT 1',
+                    [ronde.id || ronde.id_lisible, ronde.id_lisible || ronde.id]
+                )[0];
+                if (row && row.type_id != null) typeId = row.type_id;
+            }
+        }
+        // Dernier recours : utiliser le premier type de ronde actif sur le serveur (pour anciennes rondes sans type_id)
+        if (typeId == null && db.isConnected) {
+            try {
+                const typeResult = await db.query(
+                    'SELECT id FROM ronde_types WHERE actif = true ORDER BY id ASC LIMIT 1'
+                );
+                if (typeResult.rows && typeResult.rows.length > 0) {
+                    typeId = typeResult.rows[0].id;
+                    console.log(`[AUTO-SYNC] type_id manquant pour ${ronde.id_lisible}, utilisation du premier type actif (serveur) : ${typeId}`);
+                }
+            } catch (e) {
+                console.warn('[AUTO-SYNC] Impossible de récupérer un type par défaut:', e.message);
+            }
+        }
+        if (typeId == null) {
+            throw new Error('Type de ronde manquant (type_id). Cette ronde n\'a pas de type associé en base offline. Ouvrez-la ou recréez-la depuis l\'application.');
+        }
+
         // Retrouver l'user_id à partir de l'email
         let userId = null;
         if (ronde.user_offline_email) {
@@ -282,7 +325,7 @@ class AutoSyncService extends EventEmitter {
         // Préparer les données (utiliser les champs réels de rondes_offline)
         const rondeData = {
             user_id: userId,
-            type_id: ronde.type_id,
+            type_id: typeId,
             date_debut: ronde.date_debut,
             date_fin: ronde.date_fin,
             statut: 'terminee', // Forcer à terminee car on sync que les rondes terminées
@@ -331,7 +374,10 @@ class AutoSyncService extends EventEmitter {
             throw new Error('Échec création/mise à jour ronde dans PostgreSQL');
         }
 
-        return result.rows[0].id_lisible || result.rows[0].id;
+        return {
+            newRondeId: result.rows[0].id_lisible || result.rows[0].id,
+            typeIdUsed: typeId
+        };
     }
 
     /**
@@ -420,27 +466,35 @@ class AutoSyncService extends EventEmitter {
 
         const rapportData = rapport[0];
 
-        // Vérifier si le fichier rapport existe
-        if (rapportData.file_path && fs.existsSync(rapportData.file_path)) {
-            // Lire le contenu HTML du rapport
-            const rapportHTML = fs.readFileSync(rapportData.file_path, 'utf8');
-            
-            // Insérer dans PostgreSQL
-            await db.query(`
-                INSERT INTO rapports (ronde_id, rapport_html, created_at)
-                VALUES ($1, $2, $3)
-            `, [newRondeId, rapportHTML, new Date()]);
+        // Obtenir l'id numérique de la ronde (rapports.ronde_id attend un INTEGER)
+        let rondeIdNum = newRondeId;
+        if (typeof newRondeId === 'string') {
+            const row = await db.query('SELECT id FROM rondes WHERE id_lisible = $1', [newRondeId]);
+            if (row.rows && row.rows[0]) rondeIdNum = row.rows[0].id;
+        }
 
+        // La table rapports (PostgreSQL) a : ronde_id, chemin_pdf, date_generation, meta, contenu_pdf, etc. (pas rapport_html)
+        const dateGen = new Date();
+        const cheminPdf = `sync/ronde_${rondeIdNum}_${dateGen.getTime()}.html`;
+
+        // PostgreSQL n'accepte pas l'octet nul (0x00) en UTF-8 : on nettoie le contenu pour meta
+        const sanitizeForPostgres = (s) => (s == null ? '' : String(s).replace(/\u0000/g, ''));
+
+        if (rapportData.file_path && fs.existsSync(rapportData.file_path)) {
+            let rapportHTML = fs.readFileSync(rapportData.file_path, 'utf8');
+            rapportHTML = sanitizeForPostgres(rapportHTML);
+            await db.query(`
+                INSERT INTO rapports (ronde_id, chemin_pdf, date_generation, meta)
+                VALUES ($1, $2, $3, $4)
+            `, [rondeIdNum, cheminPdf, dateGen, rapportHTML]);
             console.log(`[AUTO-SYNC] ✅ Rapport migré`);
         } else if (rapportData.file_data) {
-            // Si le rapport est stocké en BLOB
-            const rapportHTML = rapportData.file_data.toString('utf8');
-            
+            let rapportHTML = rapportData.file_data.toString('utf8');
+            rapportHTML = sanitizeForPostgres(rapportHTML);
             await db.query(`
-                INSERT INTO rapports (ronde_id, rapport_html, created_at)
-                VALUES ($1, $2, $3)
-            `, [newRondeId, rapportHTML, new Date()]);
-
+                INSERT INTO rapports (ronde_id, chemin_pdf, date_generation, meta)
+                VALUES ($1, $2, $3, $4)
+            `, [rondeIdNum, cheminPdf, dateGen, rapportHTML]);
             console.log(`[AUTO-SYNC] ✅ Rapport migré (depuis BLOB)`);
         } else {
             console.warn(`[AUTO-SYNC] ⚠️ Aucun contenu de rapport trouvé`);
@@ -448,18 +502,25 @@ class AutoSyncService extends EventEmitter {
     }
 
     /**
-     * Mettre à jour le statut local dans SQLite
+     * Mettre à jour le statut local dans SQLite (et type_id si fourni, pour corriger les anciennes lignes)
      */
-    async updateLocalStatus(ronde, newRondeId) {
+    async updateLocalStatus(ronde, newRondeId, typeIdUsed = null) {
         const { getOfflineDB } = require('../db/offline-db-service');
         const offlineDB = getOfflineDB();
 
-        offlineDB.execute(`
-            UPDATE rondes_offline 
-            SET sync_status = 'synced',
-                id_lisible = ?
-            WHERE id_lisible = ?
-        `, [newRondeId, ronde.id_lisible]);
+        if (typeIdUsed != null) {
+            offlineDB.execute(`
+                UPDATE rondes_offline 
+                SET sync_status = 'synced', id_lisible = ?, type_id = ?
+                WHERE id_lisible = ? OR id = ?
+            `, [newRondeId, typeIdUsed, ronde.id_lisible, ronde.id]);
+        } else {
+            offlineDB.execute(`
+                UPDATE rondes_offline 
+                SET sync_status = 'synced', id_lisible = ?
+                WHERE id_lisible = ? OR id = ?
+            `, [newRondeId, ronde.id_lisible, ronde.id]);
+        }
 
         // Mettre à jour les actions d'email en attente
         offlineDB.execute(`
@@ -480,28 +541,54 @@ class AutoSyncService extends EventEmitter {
 
     /**
      * Sauvegarder dans l'historique de synchronisation
+     * Compatible avec le schéma migré (user_email, timestamp, status, synced_*, error_message, duration_ms, details)
+     * et avec l'ancien schéma si ronde_id/new_ronde_id existent.
      */
     async saveSyncHistory(data) {
         try {
             const { getOfflineDB } = require('../db/offline-db-service');
             const offlineDB = getOfflineDB();
+            const allCols = offlineDB.query('PRAGMA table_info(sync_history)');
+            const columnNames = (allCols || []).map(c => c.name);
 
-            offlineDB.execute(`
-                INSERT INTO sync_history 
-                (timestamp, ronde_id, new_ronde_id, status, duration_ms, photos_count, error, retries, user_email)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            `, [
-                new Date().toISOString(),
-                data.rondeId,
-                data.newRondeId || null,
-                data.status,
-                data.duration_ms || null,
-                data.photos_count || 0,
-                data.error || null,
-                data.retries || 0,
-                data.user_email || null
-            ]);
+            const detailsJson = JSON.stringify({
+                ronde_id: data.rondeId,
+                new_ronde_id: data.newRondeId || null,
+                photos_count: data.photos_count || 0,
+                retries: data.retries || 0
+            });
 
+            if (columnNames.includes('ronde_id') && columnNames.includes('new_ronde_id')) {
+                offlineDB.execute(`
+                    INSERT INTO sync_history 
+                    (timestamp, ronde_id, new_ronde_id, status, duration_ms, photos_count, error, retries, user_email)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    new Date().toISOString(),
+                    data.rondeId,
+                    data.newRondeId || null,
+                    data.status,
+                    data.duration_ms || null,
+                    data.photos_count || 0,
+                    data.error || null,
+                    data.retries || 0,
+                    data.user_email || null
+                ]);
+            } else {
+                offlineDB.execute(`
+                    INSERT INTO sync_history 
+                    (user_email, timestamp, status, synced_rondes, duration_ms, error_message, details)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                `, [
+                    data.user_email || null,
+                    new Date().toISOString(),
+                    data.status,
+                    1,
+                    data.duration_ms || null,
+                    data.error || null,
+                    detailsJson
+                ]);
+            }
         } catch (error) {
             console.error('[AUTO-SYNC] Erreur sauvegarde historique:', error);
         }
@@ -533,12 +620,15 @@ class AutoSyncService extends EventEmitter {
      * Récupérer l'état actuel
      */
     getStatus() {
+        const curr = this.currentSync;
         return {
             isRunning: this.isRunning,
             isPaused: this.isPaused,
-            currentSync: this.currentSync,
+            currentSync: curr,
             queueLength: this.syncQueue.length,
-            stats: this.stats
+            stats: this.stats,
+            progressMessage: this.lastProgressMessage,
+            progressPercent: curr ? (curr.progress != null ? curr.progress : this.lastProgressPercent) : this.lastProgressPercent
         };
     }
 
@@ -554,6 +644,8 @@ class AutoSyncService extends EventEmitter {
      */
     emitProgress(ronde, percent, message) {
         ronde.progress = percent;
+        this.lastProgressPercent = percent;
+        this.lastProgressMessage = message || '';
         this.emit('sync-progress', {
             ronde: ronde,
             percent: percent,

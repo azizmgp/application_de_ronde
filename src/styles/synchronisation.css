@@ -1,0 +1,445 @@
+/*
+ * Page Synchronisation - Historique des synchronisations
+ * Cohérent avec le thème vert de l'application
+ */
+
+/* Contexte page (sans toucher à la top bar) */
+body.page-sync {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f5f5f5;
+    color: #333;
+    margin: 0;
+    padding: 0;
+}
+
+body.page-sync .container {
+    padding: 1.5rem 1rem;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Bannière progression sync (sous la barre verte) */
+.sync-progress-banner {
+    position: fixed;
+    top: var(--nav-height, 56px);
+    left: 0;
+    right: 0;
+    z-index: 99;
+    background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+    border-bottom: 1px solid #a5d6a7;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.sync-progress-banner.paused {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+    border-bottom-color: #ffc107;
+}
+
+.sync-progress-banner-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+}
+
+.sync-progress-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.35rem;
+}
+
+.sync-progress-head i {
+    color: #2e7d32;
+}
+
+.sync-progress-banner.paused .sync-progress-head i {
+    color: #f57c00;
+}
+
+.sync-progress-queue {
+    margin-left: auto;
+    font-size: 0.85rem;
+    color: #555;
+}
+
+.sync-progress-step {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.9rem;
+    color: #333;
+}
+
+.sync-progress-bar-wrap {
+    height: 8px;
+    background: rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+
+.sync-progress-bar {
+    height: 100%;
+    background: #4caf50;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+.sync-progress-banner.paused .sync-progress-bar {
+    background: #ff9800;
+}
+
+.sync-progress-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* Décale le contenu quand la bannière est visible */
+body.page-sync.sync-banner-visible .container {
+    margin-top: calc(var(--nav-height, 56px) + 120px);
+}
+
+/* Bloc des contrôles et filtres */
+.compact-controls {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* Ligne stats + bouton Lancer */
+.controls-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.stats-mini {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+}
+
+.stat-mini {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.stat-mini i {
+    font-size: 1.5rem;
+}
+
+.stat-mini:nth-child(1) i { color: #4CAF50; }
+.stat-mini:nth-child(1) .stat-number { color: #4CAF50; }
+.stat-mini:nth-child(2) i { color: #28a745; }
+.stat-mini:nth-child(2) .stat-number { color: #28a745; }
+.stat-mini:nth-child(3) i { color: #dc3545; }
+.stat-mini:nth-child(3) .stat-number { color: #dc3545; }
+
+.stat-content {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-number {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #2c3e50;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-top: 0.2rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.filters-mini {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #4CAF50;
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+}
+
+.filter-btn:hover {
+    background: #45a049;
+    transform: translateY(-1px);
+}
+
+/* Panneau statut live sync */
+.live-sync-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #e8f5e9;
+    border: 1px solid #c8e6c9;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    gap: 1rem;
+}
+
+.live-sync-panel.paused {
+    background: #fff3cd;
+    border-color: #ffeeba;
+}
+
+.live-sync-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.live-sync-info strong {
+    white-space: nowrap;
+}
+
+.live-sync-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.live-sync-panel .action-btn {
+    flex-shrink: 0;
+}
+
+/* Barre de recherche / filtre */
+.search-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.search-bar:focus-within {
+    border-color: #4CAF50;
+    box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.15);
+}
+
+.search-bar i {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.search-bar input,
+.search-bar select {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.9rem;
+    color: #333;
+}
+
+/* Ligne date + boutons Actualiser / Vider */
+.filters-date-row {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+
+.filters-date-row .search-bar {
+    flex: 1;
+    min-width: 140px;
+}
+
+/* Boutons d'action */
+.action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+}
+
+.action-btn:hover {
+    transform: translateY(-1px);
+}
+
+.action-btn.secondary {
+    background: #6c757d;
+    color: #fff;
+}
+
+.action-btn.secondary:hover {
+    background: #5a6268;
+}
+
+.action-btn.danger {
+    background: #dc3545;
+    color: #fff;
+}
+
+.action-btn.danger:hover {
+    background: #c82333;
+}
+
+/* Tableau */
+.rapports-table {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    margin-bottom: 1rem;
+    border: 1px solid #e9ecef;
+}
+
+.rapports-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.rapports-table th,
+.rapports-table td {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.rapports-table th {
+    background: #b8f1ba;
+    color: #000;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 12px 1rem;
+    border-bottom: 2px solid #a8d5aa;
+}
+
+.rapports-table th i {
+    margin-right: 6px;
+    font-weight: 400;
+}
+
+.rapports-table tbody tr {
+    transition: background 0.15s;
+}
+
+.rapports-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.rapports-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.rapports-table td {
+    font-size: 0.9rem;
+    color: #333;
+    vertical-align: middle;
+}
+
+/* Badges dans le tableau */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.status-badge.success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-badge.error {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+/* Bouton détail erreur (icône rouge cliquable) */
+.sync-error-detail-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #dc3545;
+    cursor: help;
+    border-radius: 4px;
+    font-size: 1rem;
+}
+.sync-error-detail-btn:hover {
+    color: #c82333;
+    background: rgba(220, 53, 69, 0.1);
+}
+.sync-error-detail-btn .fa-info-circle {
+    pointer-events: none;
+}
+
+/* État vide */
+.empty-state {
+    text-align: center;
+    padding: 3rem 1.5rem;
+    color: #6c757d;
+}
+
+.empty-state i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+    display: block;
+}
+
+.empty-state p {
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* État chargement */
+.sync-loading-state {
+    padding: 3rem 1.5rem;
+    text-align: center;
+    color: #6c757d;
+}
+
+.sync-loading-state i {
+    font-size: 2rem;
+}
+
+.sync-loading-state p {
+    margin-top: 1rem;
+    margin-bottom: 0;
+}
