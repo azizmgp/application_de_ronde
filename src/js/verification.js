@@ -1,4 +1,4 @@
-﻿// Sandbox: retirer require, utiliser wrapper invoke
+// Sandbox: retirer require, utiliser wrapper invoke
 const invoke = (ch, ...args) => (window.electron && window.electron.invoke)
     ? window.electron.invoke(ch, ...args)
     : Promise.reject(new Error('API IPC indisponible'));
@@ -717,6 +717,7 @@ async function loadVerificationDataFromExcel() {
                 }
 
                 // Déterminer le type de question avec une priorité
+                // Bloc "texte seul" : titre rempli, choix/mesure/commentaire vides → procédure, intro, paragraphes (image optionnelle)
                 let type, options;
                 if (verif.mesure) {
                     type = 'mesure';
@@ -727,6 +728,9 @@ async function loadVerificationDataFromExcel() {
                 } else if (verif.choix) {
                     type = 'choix';
                     options = { choix: verif.choix.split(';').map(c => c.trim()) };
+                } else if (verif.titre && !(verif.mesure || verif.choix || (verif.commentaire && String(verif.commentaire).trim()))) {
+                    type = 'texte_seul';
+                    options = {};
                 } else {
                     // Si aucun type n'est détecté, on passe à la ligne suivante
                     return;
@@ -752,6 +756,10 @@ async function loadVerificationDataFromExcel() {
                 const conditionCleRaw = getField(verif, ['condition_cle','conditioncle','condition_key','conditionkey','cle_condition']);
                 const showIfCleRaw = getField(verif, ['afficher_si_cle','affichersicle','show_if_key','showifkey','affichersi_cle']);
                 const showIfValRaw = getField(verif, ['afficher_si_valeur','affichersivaleur','show_if_value','showifvalue','valeur_condition']);
+                const signatureFinRaw = getField(verif, ['signature_fin','signature_fin_verification','signaturefin']);
+                if (signatureFinRaw && String(signatureFinRaw).toLowerCase().match(/^(oui|1|true|x|o|y)$/)) {
+                    verificationsParEtape[etapeNum][verifNum].signatureRequired = true;
+                }
                 try { console.debug('[COND:RAW]', {
                     etape: etapeNum, verif: verifNum, q: verif.question_numero,
                     condition_cle: (conditionCleRaw||'').toString().trim(),
@@ -1566,7 +1574,15 @@ function validerVerificationComplete() {
         // Vérifier chaque question individuellement
         let questionsManquantes = [];
         
+        // Signature opérateur requise en fin de vérification
+        if (currentVerif.signatureRequired && (!verificationActuelle.operatorSignature || !verificationActuelle.operatorSignature.dataUrl)) {
+            isValid = false;
+            missingFields.push('Signature de l\'opérateur requise en bas de cette vérification.');
+        }
+
         currentVerif.questionsList.forEach((question, index) => {
+            // Bloc texte seul (procédure, intro) : pas de réponse requise
+            if (question.type === 'texte_seul') return;
             // IGNORE si la question est actuellement masquée (condition non satisfaite)
             const qNumStr = String(question.numero);
             if (!visibleQuestionNumeroSet.has(qNumStr)) {
@@ -3178,6 +3194,8 @@ function genererContenuVerificationDynamique() {
                 colorClass = 'green-item'; // Vert pour les questions de mesure
             } else if (question.type === 'commentaire') {
                 colorClass = 'orange-item'; // Orange pour les commentaires
+            } else if (question.type === 'texte_seul') {
+                colorClass = 'texte-seul-item'; // Bloc texte seul (procédure, intro)
             }
             
             const section = document.createElement('div');
@@ -3216,8 +3234,8 @@ function genererContenuVerificationDynamique() {
             console.log(`[PHOTO THUMBNAIL] Question ${question.numero}: photoPointPath = "${question.photoPointPath || 'VIDE'}"`)
 
             const displayNumero = getDisplayNumber(question);
-            // HTML pour le bouton d'observation et le champ dépliable (commun à tous les types)
-            const observationHtml = `
+            // HTML pour le bouton d'observation (sauf pour texte_seul : bloc lecture seule)
+            const observationHtml = question.type === 'texte_seul' ? '' : `
                 <div class="question-observation-wrapper" data-obs-question="${question.numero}">
                     <button type="button" class="obs-toggle-btn" data-obs-toggle="${question.numero}" title="Ajouter une observation">
                         <i class="fas fa-edit"></i>
@@ -3231,16 +3249,26 @@ function genererContenuVerificationDynamique() {
                 </div>
             `;
 
-            const questionTitleHtml = `
+            // Bloc texte seul : si titre contient un retour à la ligne, 1re ligne = titre en-tête, le reste = corps (sans nouvelle colonne)
+            let questionTitleHtml;
+            if (question.type === 'texte_seul') {
+                const raw = (question.titre || '').trim();
+                const idx = raw.indexOf('\n');
+                const titreLigne1 = idx >= 0 ? raw.substring(0, idx).trim() : '';
+                const titreEscapedForHeader = titreLigne1.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                questionTitleHtml = `<div class="equipment-title equipment-title--texte-seul"><div class="equipment-icon">${displayNumero}</div>${titreLigne1 ? `<span class="equipment-title-text">${titreEscapedForHeader}</span>` : ''}</div>`;
+            } else {
+                questionTitleHtml = `
                 <div class="equipment-title">
                     <div class="equipment-icon">${displayNumero}</div>
                     <span class="equipment-title-text">${question.titre || `Question ${question.numero}`}</span>
                 </div>
             `;
+            }
 
             const cardVisualHtml = photoThumbnailHtml ? `<div class="equipment-card-visual">${photoThumbnailHtml}</div>` : '';
             const buildCard = (controlsHtml) => `
-                <div class="equipment-card">
+                <div class="equipment-card${question.type === 'texte_seul' ? ' equipment-card--texte-seul' : ''}">
                     <div class="equipment-card-content">
                         ${questionTitleHtml}
                         ${controlsHtml}
@@ -3250,7 +3278,16 @@ function genererContenuVerificationDynamique() {
                 </div>
             `;
 
-            if (question.type === 'choix') {
+            if (question.type === 'texte_seul') {
+                // Bloc texte seul : 1re ligne = titre (en-tête), reste = corps ; si une seule ligne, tout dans le corps
+                const raw = (question.titre || '').trim();
+                const idx = raw.indexOf('\n');
+                const bodyRaw = idx >= 0 ? raw.substring(idx + 1).trim() : raw;
+                const bodyEscaped = bodyRaw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const bodyWithBreaks = bodyEscaped.replace(/\n/g, '<br>');
+                const texteSeulHtml = bodyRaw ? `<div class="texte-seul-body">${bodyWithBreaks}</div>` : '';
+                sectionContent = buildCard(texteSeulHtml);
+            } else if (question.type === 'choix') {
                 // Question à choix multiples
                 const dataQuestionValue = `choix-${question.numero}`;
                 const radioGroupHtml = `
@@ -3337,6 +3374,40 @@ function genererContenuVerificationDynamique() {
         
         sectionChoix.appendChild(grid);
         verificationBody.appendChild(sectionChoix);
+
+        // Signature opérateur en fin de vérification (si signature_fin = oui dans Excel)
+        if (currentVerif.signatureRequired) {
+            const signed = verificationActuelle && verificationActuelle.operatorSignature && verificationActuelle.operatorSignature.dataUrl;
+            const operatorName = (function() {
+                try {
+                    const u = JSON.parse(localStorage.getItem('user') || '{}');
+                    return (u.prenom && u.nom) ? (u.prenom + ' ' + u.nom) : (u.email || '');
+                } catch (e) { return ''; }
+            })();
+            const signatureSection = document.createElement('div');
+            signatureSection.className = 'signature-operator-section';
+            signatureSection.innerHTML = `
+                <div class="signature-operator-block">
+                    <h4 class="signature-operator-title"><i class="fas fa-signature"></i> Signature de l'opérateur</h4>
+                    ${signed ? `
+                    <div class="signature-signed-state">
+                        <img src="${verificationActuelle.operatorSignature.dataUrl}" alt="Signature" class="signature-thumbnail">
+                        <p class="signature-meta">Signé le ${verificationActuelle.operatorSignature.date ? new Date(verificationActuelle.operatorSignature.date).toLocaleString('fr-FR') : ''}${verificationActuelle.operatorSignature.operatorName ? ' par ' + verificationActuelle.operatorSignature.operatorName : ''}</p>
+                    </div>
+                    ` : `
+                    <div class="signature-pad-wrap">
+                        <canvas id="operatorSignatureCanvas" class="signature-canvas" width="400" height="160" style="touch-action: none;"></canvas>
+                        <div class="signature-actions">
+                            <button type="button" class="action-btn secondary" id="signatureClearBtn"><i class="fas fa-eraser"></i> Effacer</button>
+                            <button type="button" class="action-btn primary" id="signatureConfirmBtn"><i class="fas fa-check"></i> Valider la signature</button>
+                        </div>
+                    </div>
+                    `}
+                </div>
+            `;
+            verificationBody.appendChild(signatureSection);
+            if (!signed) initOperatorSignaturePad();
+        }
 
     // Évaluation conditionnelle initiale (multi-niveaux)
     setTimeout(() => { if (typeof evaluateConditionalQuestions === 'function') { evaluateConditionalQuestions(); updateQuestionCounter(); } }, 0);
@@ -3817,6 +3888,15 @@ function genererContenuVerificationDynamiqueSimple() {
                 uniteHtml = `<span class='level-unit'>${q.options.unite||''}</span>`;
             }
             content = `<div class="equipment-title"><div class="equipment-icon ${getDigitClass(q.numero)}">${q.numero}</div><span class="equipment-title-text">${q.titre || 'Question '+q.numero}</span>${pastille}</div><div class='level-input-group'><input type='number' class='level-input dynamic-input' data-question='mesure-${q.numero}' data-question-numero='${q.numero}' placeholder='0'>${uniteHtml}</div>`;
+        } else if (q.type === 'texte_seul') {
+            const raw = (q.titre || '').trim();
+            const idx = raw.indexOf('\n');
+            const titreLigne1 = idx >= 0 ? raw.substring(0, idx).trim() : '';
+            const bodyRaw = idx >= 0 ? raw.substring(idx + 1).trim() : raw;
+            const titreEscaped = titreLigne1.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const bodyEscaped = bodyRaw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const bodyWithBreaks = bodyEscaped.replace(/\n/g, '<br>');
+            content = `<div class="equipment-title"><div class="equipment-icon ${getDigitClass(q.numero)}">${q.numero}</div>${titreLigne1 ? `<span class="equipment-title-text">${titreEscaped}</span>` : '<span class="equipment-title-text">Texte</span>'}${pastille}</div><div class="texte-seul-body">${bodyRaw ? bodyWithBreaks : ''}</div>`;
         } else { // commentaire
             content = `<div class="equipment-title"><div class="equipment-icon ${getDigitClass(q.numero)}">${q.numero}</div><span class="equipment-title-text">${q.titre || 'Question '+q.numero}</span>${pastille}</div><div class='comment-input-group'><textarea class='comment-input dynamic-input' rows='3' data-question='commentaire-${q.numero}' data-question-numero='${q.numero}' placeholder='Saisissez vos observations...'></textarea></div>`;
         }
@@ -4264,6 +4344,84 @@ function clearAnswerForItem(item) {
     item.querySelectorAll('input[type="number"]').forEach(i => i.value = '');
     item.querySelectorAll('textarea').forEach(t => t.value = '');
     item.classList.remove('question-answered');
+}
+
+// Signature opérateur : canvas + événements (moderne, tactile)
+function initOperatorSignaturePad() {
+    const canvas = document.getElementById('operatorSignatureCanvas');
+    const clearBtn = document.getElementById('signatureClearBtn');
+    const confirmBtn = document.getElementById('signatureConfirmBtn');
+    if (!canvas || !verificationActuelle) return;
+
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    let lastX = 0, lastY = 0;
+
+    function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+    }
+
+    function start(e) { e.preventDefault(); drawing = true; const p = getPos(e); lastX = p.x; lastY = p.y; }
+    function move(e) {
+        e.preventDefault();
+        if (!drawing) return;
+        const p = getPos(e);
+        ctx.strokeStyle = '#1a1a1a';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        lastX = p.x; lastY = p.y;
+    }
+    function end(e) { e.preventDefault(); drawing = false; }
+
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    canvas.addEventListener('pointerdown', start);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointerleave', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end, { passive: false });
+
+    if (clearBtn) clearBtn.addEventListener('click', () => {
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    });
+
+    if (confirmBtn) confirmBtn.addEventListener('click', () => {
+        const dataUrl = canvas.toDataURL('image/png');
+        if (!dataUrl || dataUrl.length < 100) {
+            if (typeof showStatusMessage === 'function') showStatusMessage('Veuillez signer dans la zone ci-dessus.', 'warning');
+            return;
+        }
+        let operatorName = '';
+        try {
+            const u = JSON.parse(localStorage.getItem('user') || '{}');
+            operatorName = (u.prenom && u.nom) ? (u.prenom + ' ' + u.nom) : (u.email || '');
+        } catch (e) {}
+        verificationActuelle.operatorSignature = { dataUrl, date: new Date().toISOString(), operatorName };
+        const block = document.querySelector('.signature-operator-block');
+        if (block) {
+            block.innerHTML = `
+                <h4 class="signature-operator-title"><i class="fas fa-signature"></i> Signature de l'opérateur</h4>
+                <div class="signature-signed-state">
+                    <img src="${dataUrl}" alt="Signature" class="signature-thumbnail">
+                    <p class="signature-meta">Signé le ${new Date().toLocaleString('fr-FR')}${operatorName ? ' par ' + operatorName : ''}</p>
+                </div>
+            `;
+        }
+        if (typeof showStatusMessage === 'function') showStatusMessage('Signature enregistrée.', 'success');
+    });
 }
 
 // Fonction pour initialiser l'état des questions déjà répondues

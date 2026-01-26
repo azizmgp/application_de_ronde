@@ -2561,6 +2561,62 @@
     min-width: 180px;
 }
 
+/* Bloc "texte seul" : procédure / intro sans réponse ni commentaire */
+.equipment-card--texte-seul .equipment-card-content { flex: 1; min-width: 0; }
+.equipment-card--texte-seul .equipment-title .equipment-title-text { font-weight: 700; }
+.texte-seul-body {
+    white-space: pre-wrap;
+    line-height: 1.5;
+    color: #333;
+    font-size: 0.95rem;
+}
+.equipment-card--texte-seul .texte-seul-body { margin-top: 4px; }
+.equipment-item.texte-seul-item { background: transparent; }
+.equipment-item.texte-seul-item .equipment-title .equipment-title-text { font-weight: 700; }
+
+/* Signature opérateur en fin de vérification */
+.signature-operator-section { margin-top: 1.5rem; }
+.signature-operator-block {
+    border: 1px solid #dee2e6;
+    border-radius: 12px;
+    padding: 1.25rem;
+    background: #fafbfc;
+}
+.signature-operator-title {
+    margin: 0 0 1rem 0;
+    font-size: 1rem;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.signature-operator-title i { color: #3498db; }
+.signature-pad-wrap { display: flex; flex-direction: column; gap: 0.75rem; }
+.signature-canvas {
+    display: block;
+    border: 2px dashed #bdc3c7;
+    border-radius: 8px;
+    background: #fff;
+    cursor: crosshair;
+    max-width: 100%;
+    height: auto;
+}
+.signature-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+.signature-signed-state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+.signature-thumbnail {
+    max-width: 280px;
+    max-height: 120px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    background: #fff;
+}
+.signature-meta { margin: 0; font-size: 0.875rem; color: #666; }
+
 .equipment-card .radio-group,
 .equipment-card .level-input-group,
 .equipment-card .comment-input-group {

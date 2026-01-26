@@ -1176,6 +1176,9 @@ ipcMain.handle('get-parsed-ronde-config', async (event, typeId) => {
                 } else if (verif.choix) {
                     type = 'choix';
                     options = { choix: verif.choix.split(';').map(c => c.trim()) };
+                } else if (verif.titre && !(verif.mesure || verif.choix || (verif.commentaire && String(verif.commentaire).trim()))) {
+                    type = 'texte_seul';
+                    options = {};
                 } else {
                     return;
                 }
@@ -1198,6 +1201,10 @@ ipcMain.handle('get-parsed-ronde-config', async (event, typeId) => {
                 const conditionCleRaw = getField(['condition_cle', 'conditioncle', 'condition_key', 'conditionkey', 'cle_condition']);
                 const showIfCleRaw = getField(['afficher_si_cle', 'affichersicle', 'show_if_key', 'showifkey', 'affichersi_cle']);
                 const showIfValRaw = getField(['afficher_si_valeur', 'affichersivaleur', 'show_if_value', 'showifvalue', 'valeur_condition']);
+                const signatureFinRaw = getField(['signature_fin', 'signature_fin_verification', 'signaturefin']);
+                if (signatureFinRaw && String(signatureFinRaw).toLowerCase().match(/^(oui|1|true|x|o|y)$/)) {
+                    verifications[etapeNum][verifNum].signatureRequired = true;
+                }
                 const conditionKey = (conditionCleRaw || '').toString().trim() || null;
                 let showIf = null;
                 if (showIfCleRaw && showIfValRaw) {
