@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nouvelle Ronde</title>
+    <link rel="stylesheet" href="../styles/components.css">
+    <link rel="stylesheet" href="../styles/nouvelle-ronde.css">
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- Barre de navigation standardisée -->
+        <div class="top-nav">
+            <div class="nav-left">
+                <a href="javascript:history.back()" class="nav-btn">
+                    <i class="fas fa-arrow-left"></i>
+                    Retour
+                </a>
+            </div>
+            <div class="nav-title">Nouvelle Ronde</div>
+            <div class="nav-right">
+                <a href="page_accueil.html" class="nav-btn">
+                    <i class="fas fa-home"></i>
+                    Accueil
+                </a>
+            </div>
+        </div>
+
+        <!-- Contenu principal -->
+        <div class="content-container">
+            <!-- Champ de recherche du site -->
+            <div class="site-input-container">
+                <label>Nom du site <span class="required">*</span></label>
+                <div class="input-wrapper">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <input 
+                        type="text" 
+                        id="site-input" 
+                        placeholder="Ex : Zone A, Installation 1, etc." 
+                        required 
+                    />
+                </div>
+            </div>
+
+            <!-- Section des types de ronde -->
+            <div class="ronde-types-section">
+                <div class="ronde-types-header">
+                    <div class="header-left">
+                        <h2>Sélectionnez un type de ronde</h2>
+                        <p class="subtitle">Choisissez parmi les modèles disponibles <span class="sort-indicator"><i class="fa fa-sort-amount-down"></i><span>Triés par date (plus récent)</span></span></p>
+                    </div>
+                    <div class="search-container">
+                        <div class="search-wrapper">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="search-types" placeholder="Rechercher un type de ronde...">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="ronde-types-container">
+                    <div class="ronde-types-grid" id="types-ronde-list">
+                        <!-- Les cartes de types de ronde seront injectées ici -->
+                    </div>
+                </div>
+                
+                <div class="pagination">
+                    <button id="prev-page" class="pagination-btn" disabled>
+                        <i class="fas fa-chevron-left"></i> Précédent
+                    </button>
+                    <span class="pagination-info">
+                        Page <span id="current-page">1</span> sur <span id="total-pages">1</span>
+                    </span>
+                    <button id="next-page" class="pagination-btn">
+                        Suivant <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bouton de démarrage -->
+            <button id="start-ronde-btn" class="start-button" disabled>
+                <i class="fas fa-play"></i>
+                Démarrer la ronde
+            </button>
+        </div>
+    </div>
+
+    <!-- MODALE NOM DU SITE -->
+    <div id="siteModal" class="epi-modal-overlay" style="display:none;">
+      <div class="epi-modal">
+        <div class="epi-message">
+          <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: #dc2626; margin-bottom: 15px;"></i>
+          <h2>⚠️ Nom du site requis</h2>
+          <p>Veuillez saisir le nom du site avant de commencer la ronde.</p>
+          <p style="margin-top:10px; color:#2563eb; font-weight:600;">Le nom du site est obligatoire pour identifier la ronde.</p>
+        </div>
+        <button id="siteModalBtn" class="epi-confirm-btn">J'ai compris</button>
+      </div>
+    </div>
+
+    <!-- MODALE EPI -->
+    <div id="epiModal" class="epi-modal-overlay" style="display:none;">
+      <div class="epi-modal">
+        <img src="../assets/EPI.jpg" alt="EPI" class="epi-img">
+        <div class="epi-message">
+          <h2>⚠️ Sécurité avant tout !</h2>
+          <p>Avant de commencer la ronde, assurez-vous de porter vos EPI:<br>
+          <p style="margin-top:10px; color:#2563eb; font-weight:600;">Votre sécurité est notre priorité.</p>
+        </div>
+        <button id="epiConfirmBtn" class="epi-confirm-btn">Je confirme, je porte mes EPI</button>
+      </div>
+    </div>
+    <style>
+    /* Correction CSS pour inputs bloqués */
+    input, textarea, select, button {
+        pointer-events: auto !important;
+        user-select: auto !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+    
+    input:focus, textarea:focus, select:focus {
+        outline: 2px solid #4CAF50 !important;
+        outline-offset: 2px !important;
+    }
+    
+    .epi-modal-overlay {
+      position: fixed; z-index: 9999; left: 0; top: 0; width: 100vw; height: 100vh;
+      background: rgba(34, 41, 47, 0.55); display: flex; align-items: center; justify-content: center;
+    }
+    .epi-modal {
+      background: #fff; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      padding: 32px 24px 24px 24px; max-width: 370px; width: 95vw; text-align: center; position: relative;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .epi-img {
+      width: 120px; height: auto; margin-bottom: 18px; border-radius: 8px; box-shadow: 0 2px 8px #0001;
+    }
+    .epi-message h2 { margin: 0 0 10px 0; font-size: 1.3em; color: #dc2626; }
+    .epi-message p { margin: 0; font-size: 1em; color: #222; }
+    .epi-confirm-btn {
+      margin-top: 22px; background: #22c55e; color: #fff; border: none; border-radius: 8px;
+      padding: 12px 24px; font-size: 1.1em; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px #22c55e22;
+      transition: background 0.2s;
+    }
+    .epi-confirm-btn:hover { background: #16a34a; }
+    @media (max-width: 500px) {
+      .epi-modal { padding: 16px 4vw; }
+      .epi-img { width: 80px; }
+    }
+    </style>
+
+    <script src="../js/rondeStore.js"></script>
+    <script src="../js/nouvelle-ronde.js"></script>
+    <script>
+        // Correction directe des inputs bloqués - VERSION OPTIMISÉE
+        document.addEventListener('DOMContentLoaded', function() {
+            let fixInterval = null;
+            
+            // Forcer la réparation des inputs
+            function fixBlockedInputs() {
+                const inputs = document.querySelectorAll('input, textarea, select, button');
+                inputs.forEach(input => {
+                    // Supprimer les styles qui bloquent
+                    input.style.pointerEvents = 'auto';
+                    input.style.userSelect = 'auto';
+                    input.style.opacity = '1';
+                    input.style.visibility = 'visible';
+                    input.disabled = false;
+                    input.readOnly = false;
+                    
+                    // Supprimer les classes qui bloquent
+                    input.classList.remove('disabled', 'blocked', 'inactive');
+                });
+                
+                // Nettoyer les modales orphelines
+                const modals = document.querySelectorAll('.modal, .overlay, [style*="z-index"]');
+                modals.forEach(modal => {
+                    if (modal.style.display === 'none' || modal.style.visibility === 'hidden') {
+                        modal.remove();
+                    }
+                });
+            }
+            
+            // Réparer immédiatement
+            fixBlockedInputs();
+            
+            // Démarrer la réparation périodique (toutes les 3 secondes)
+            fixInterval = setInterval(fixBlockedInputs, 3000);
+            
+            // Réparer après les clics sur boutons
+            document.addEventListener('click', function() {
+                setTimeout(fixBlockedInputs, 100);
+            });
+            
+            // Nettoyer l'intervalle quand on quitte la page
+            window.addEventListener('beforeunload', function() {
+                if (fixInterval) {
+                    clearInterval(fixInterval);
+                }
+            });
+        });
+    </script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+</html>

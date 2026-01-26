@@ -1,0 +1,58 @@
+📚 PLAN DE LA DOCUMENTATION TECHNIQUE COMPLÈTE
+================================================
+
+🎯 OBJECTIF :
+Créer une documentation technique professionnelle pour le livrable du projet, 
+couvrant l'architecture, les technologies, l'installation, l'utilisation et la maintenance.
+
+📋 STRUCTURE PROPOSÉE :
+
+1. 📖 PRÉSENTATION GÉNÉRALE
+   - Vue d'ensemble de l'application
+   - Fonctionnalités principales (gestion des rondes, rapports, multi-utilisateurs)
+   - Cas d'usage et bénéfices métier
+   - Prérequis et compatibilité
+
+2. 🏗️ ARCHITECTURE TECHNIQUE
+   - Architecture générale (Electron + PostgreSQL + MinIO)
+   - Diagramme d'architecture (utiliser le architecture_schema_drawio.xml)
+   - Composants techniques (Frontend, Backend, Base de données, Stockage)
+   - Flux de données et communications
+
+3. 🛠️ TECHNOLOGIES UTILISÉES
+   - Frontend : Electron, HTML5, CSS3, JavaScript ES6+, Vue3D
+   - Backend : Node.js, Express.js, PostgreSQL
+   - Stockage : MinIO (S3-compatible)
+   - Déploiement : Docker, Docker Compose
+   - Outils : Git, npm, etc.
+
+4. 📦 INSTALLATION ET CONFIGURATION
+   - Prérequis système (Windows, Docker, etc.)
+   - Installation automatique (script de déploiement)
+   - Configuration (variables d'environnement, certificats)
+   - Premier démarrage et vérifications
+
+5. 🚀 UTILISATION
+   - Guide utilisateur (création de rondes, gestion des rapports)
+   - Gestion des utilisateurs et permissions
+   - Configuration des emails et notifications
+   - Maintenance et sauvegarde
+
+6. 🔧 MAINTENANCE ET DÉPANNAGE
+   - Surveillance du système
+   - Logs et monitoring
+   - Sauvegarde et restauration
+   - Résolution des problèmes courants
+
+7. 📊 ANNEXES
+   - Référence API (endpoints, paramètres)
+   - Structure base de données (tables, relations)
+   - Configuration réseau et sécurité
+   - Changelog et versions
+
+📄 FICHIER CIBLE :
+docs/Documentation_Technique_Complete.md (nouveau fichier principal)
+
+📅 DATE DE CRÉATION : 30/09/2025
+👤 CRÉÉ PAR : Assistant IA
+🎯 STATUT : Plan de travail - À implémenter

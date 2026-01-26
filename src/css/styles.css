@@ -1,0 +1,77 @@
+/* Styles pour la carte d'administration */
+.admin-card {
+    border-color: #6c757d;
+}
+
+.admin-card .card-header {
+    background-color: #6c757d;
+    color: white;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.admin-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    color: #333;
+    width: 140px;
+}
+
+.admin-action:hover {
+    background-color: #e9ecef;
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.admin-action i {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    color: #6c757d;
+}
+
+.admin-action span {
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+/* 🚀 OPTIMISATION MINIO - Indicateurs de Performance Excel */
+.excel-performance-indicator {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 10000;
+    animation: slideInFromRight 0.3s ease-out;
+}
+
+.excel-performance-indicator div {
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.3s ease;
+}
+
+.excel-performance-indicator div:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4) !important;
+}
+
+@keyframes slideInFromRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+} 

@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vérification de la ronde</title>
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/components.css">
+    <link rel="stylesheet" href="../styles/verification_ronde.css">
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../assets/fontawesome/css/v4-shims.min.css">
+    
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #fff;
+            color: #333;
+            line-height: 1.4;
+            display: flex;
+            min-height: 100vh;
+        }
+        /* Sidebar styles */
+        .sidebar {
+            width: 280px;
+            background: #f5f9ff;
+            border-right: 1px solid #ddd;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .progress-bar-container {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .progress-bar-container span {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .progress-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #4CAF50;
+            width: 0%;
+        }
+        #steps-list {
+            max-height: calc(100vh - 180px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 5px;
+        }
+        
+        #steps-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        
+        #steps-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        #steps-list::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 3px;
+        }
+        
+        #steps-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.25);
+        }
+        
+        .step-card {
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 4px;
+            border-left: 3px solid #4CAF50;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        /* Main content styles */
+        .rapport-container {
+            flex: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .rapport-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .rapport-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .rapport-ref {
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+        .rapport-date {
+            font-size: 12px;
+            font-style: italic;
+        }
+        .info-section {
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+        .info-title {
+            font-weight: bold;
+            font-size: 14px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-gap: 10px;
+        }
+        .info-item {
+            margin-bottom: 5px;
+            font-size: 12px;
+        }
+        .info-label {
+            font-weight: bold;
+        }
+        .stats-section {
+            margin-bottom: 20px;
+            border-bottom: 1px solid #000;
+            padding-bottom: 10px;
+        }
+        .etape-section {
+            margin-bottom: 15px;
+            page-break-inside: avoid;
+        }
+        .etape-header {
+            background: #f0f0f0;
+            padding: 8px;
+            border-left: 4px solid #333;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .etape-header.completed {
+            border-left-color: #4CAF50;
+        }
+        .etape-header.failed {
+            border-left-color: #F44336;
+        }
+        .etape-header.skipped {
+            border-left-color: #9E9E9E;
+        }
+        .verification-item {
+            margin: 10px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+            page-break-inside: avoid;
+        }
+        .verification-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+        }
+        .verification-title {
+            font-weight: bold;
+        }
+        .verification-status {
+            font-weight: bold;
+        }
+        .verification-heure {
+            font-size: 12px;
+            color: #666;
+            margin: 3px 0;
+        }
+        .status-completed {
+            color: #4CAF50;
+        }
+        .status-failed {
+            color: #F44336;
+        }
+        .status-skipped {
+            color: #9E9E9E;
+        }
+        .verification-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+            font-size: 12px;
+            border: 1px solid #ddd;
+        }
+        .verification-table th, .verification-table td {
+            text-align: left;
+            padding: 5px;
+            border: 1px solid #ddd;
+        }
+        .verification-table th {
+            background: #f5f5f5;
+            font-weight: bold;
+        }
+        .observation-box {
+            background: #f9f9f9;
+            font-size: 12px;
+            font-style: italic;
+            padding: 5px;
+            margin-top: 5px;
+            border-left: 2px solid #ccc;
+        }
+        .result-ok {
+            color: #4CAF50;
+        }
+        .result-ko {
+            color: #F44336;
+        }
+        /* Images styles */
+        .verification-photos {
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 5px;
+        }
+        .verification-photo {
+            max-width: 180px;
+            max-height: 150px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            object-fit: cover;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+        }
+        .verification-photo:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            cursor: pointer;
+        }
+        
+        /* Lightbox pour agrandir les photos */
+        .photo-lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        
+        .photo-lightbox.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .lightbox-img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            border: 2px solid white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 30px;
+            cursor: pointer;
+        }
+        
+        @media print {
+            body {
+                display: block;
+                font-size: 11pt;
+                color: #000;
+            }
+            .sidebar {
+                display: none;
+            }
+            .rapport-container {
+                padding: 0;
+                max-width: 100%;
+            }
+            .rapport-header {
+                margin-bottom: 15pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .etape-header {
+                background-color: #f0f0f0 !important;
+                -webkit-print-color-adjust: exact;
+            }
+            .verification-photos {
+                page-break-inside: avoid;
+                gap: 5px;
+            }
+            .verification-photo {
+                max-width: 120px;
+                max-height: 80px;
+                box-shadow: none;
+            }
+            .verification-table th {
+                background-color: #f5f5f5 !important;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+        
+        /* Boutons d'action (visible seulement sur écran) */
+        .action-buttons {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+        .action-button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .action-button:hover {
+            background: #0b7dda;
+        }
+        @media print {
+            .action-buttons {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Boutons d'action (visible seulement sur écran) -->
+    <div class="action-buttons no-print">
+        <button id="backBtn" class="action-button"><i class="fas fa-arrow-left"></i> Retour</button>
+        <button id="printBtn" class="action-button" onclick="window.print()"><i class="fas fa-print"></i> Imprimer</button>
+        <button id="exportBtn" class="action-button"><i class="fas fa-download"></i> Exporter PDF</button>
+    </div>
+
+    <!-- Sidebar avec progression -->
+    <aside class="sidebar no-print">
+        <div class="progress-bar-container">
+            <span id="progressPercentage">0% - Chargement...</span>
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+        </div>
+        <div id="steps-list">
+            <!-- Les étapes seront générées ici dynamiquement -->
+        </div>
+    </aside>
+
+    <div class="rapport-container">
+        <div class="rapport-header">
+            <div class="rapport-title">RAPPORT DE RONDE</div>
+            <div class="rapport-ref" id="ronde-ref">-</div>
+            <div class="rapport-date" id="ronde-date-emission">-</div>
+        </div>
+
+        <div class="info-section">
+            <div class="info-title">INFORMATIONS GÉNÉRALES</div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Opérateur:</span> <span id="ronde-operateur">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Site:</span> <span id="ronde-site">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Date:</span> <span id="ronde-date">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Durée totale:</span> <span id="ronde-duree">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Heure de début:</span> <span id="ronde-heure">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Taux de réussite:</span> <span id="taux-reussite">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <div class="info-title">RÉSUMÉ STATISTIQUE</div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Étapes terminées:</span> <span id="etapes-terminees">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Vérifications OK:</span> <span id="verifications-ok">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Étapes ignorées:</span> <span id="etapes-ignorees">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Vérifications KO:</span> <span id="verifications-ko">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label"></span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Vérifications ignorées:</span> <span id="verifications-ignorees">-</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-title">DÉTAIL DES ÉTAPES</div>
+        <div id="etapes-list">
+            <!-- Les étapes seront générées ici dynamiquement -->
+            <div style="text-align:center; padding:20px; color:#666;">
+                Chargement des données de la ronde...
+            </div>
+        </div>
+
+        <!-- Ajout d'une section dédiée pour les photos après la section des observations -->
+        <div class="section-title">
+            <i class="fas fa-camera"></i> Photos
+        </div>
+        <div id="photos-gallery" class="photos-gallery">
+            <!-- Les photos seront générées ici dynamiquement -->
+        </div>
+        <input type="file" id="photo-input" style="display: none;" multiple accept="image/*">
+    </div>
+
+    <!-- Ajouter à la fin du body pour le lightbox -->
+    <div id="photo-lightbox" class="photo-lightbox">
+        <span class="lightbox-close">&times;</span>
+        <img id="lightbox-img" class="lightbox-img" src="" alt="Photo agrandie">
+    </div>
+
+    <script src="../js/rapport_ronde.js"></script>
+    
+    <script>
+        // Script pour le bouton retour
+        document.getElementById('backBtn').addEventListener('click', function() {
+            window.history.back();
+        });
+        
+        // Script pour le lightbox des photos
+        document.addEventListener('click', function(e) {
+            if (e.target && e.target.classList.contains('verification-photo')) {
+                const lightbox = document.getElementById('photo-lightbox');
+                const lightboxImg = document.getElementById('lightbox-img');
+                lightboxImg.src = e.target.src;
+                lightbox.classList.add('active');
+            }
+        });
+        
+        document.querySelector('.lightbox-close').addEventListener('click', function() {
+            document.getElementById('photo-lightbox').classList.remove('active');
+        });
+        
+        document.getElementById('photo-lightbox').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+            }
+        });
+    </script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+</html>

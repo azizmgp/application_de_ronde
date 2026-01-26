@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring - Admin</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7f5;
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: #ffffff;
+            padding: 16px 24px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #e8ece8;
+        }
+
+        .header-left h1 {
+            color: #1a1a1a;
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-left .subtitle {
+            color: #6b7280;
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        .refresh-btn {
+            background: #4a9b4f;
+            color: white;
+            border: none;
+            padding: 9px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 6px rgba(74, 155, 79, 0.25);
+        }
+
+        .refresh-btn:hover {
+            background: #3d8441;
+            box-shadow: 0 3px 10px rgba(74, 155, 79, 0.35);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #e8ece8;
+        }
+
+        .stat-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stat-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .stat-icon.app {
+            background: #4a9b4f;
+            color: white;
+        }
+
+        .stat-icon.postgres {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .stat-icon.minio {
+            background: #10b981;
+            color: white;
+        }
+
+        .stat-card h3 {
+            color: #1a1a1a;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        .stat-value {
+            color: #1a1a1a;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.healthy {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Section principale */
+        .main-section {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 24px;
+            margin-bottom: 0;
+        }
+
+        /* Layout pour stats + logs */
+        .monitoring-layout {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* Heatmap */
+        .heatmap-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #e8ece8;
+        }
+
+        .heatmap-card h3 {
+            color: #1a1a1a;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .heatmap-filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 0;
+        }
+
+        .heatmap-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+        }
+
+        .heatmap-header-row .heatmap-filters {
+            flex-shrink: 0;
+        }
+
+        .heatmap-header-row .stats-boxes {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .filter-btn {
+            padding: 7px 16px;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+            background: white;
+            color: #4b5563;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            border-color: #4a9b4f;
+            color: #4a9b4f;
+            background: #f9fafb;
+        }
+
+        .filter-btn.active {
+            background: #4a9b4f;
+            color: white;
+            border-color: #4a9b4f;
+        }
+
+        .heatmap-container {
+            padding: 15px;
+            overflow-x: auto;
+            min-height: 320px;
+            max-height: 400px;
+        }
+
+        .chart-container {
+            margin-top: 18px;
+            padding: 16px;
+            background: #f9fafb;
+            border-radius: 8px;
+            height: 280px;
+            position: relative;
+        }
+
+        /* Stats Boxes */
+        .stats-boxes {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            padding: 0;
+            flex: 1;
+        }
+
+        .stat-box {
+            background: #4a9b4f;
+            padding: 10px 8px;
+            border-radius: 8px;
+            text-align: center;
+            color: white;
+            box-shadow: 0 2px 6px rgba(74, 155, 79, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(74, 155, 79, 0.3);
+        }
+
+        .stat-box .stat-value {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 3px;
+            line-height: 1;
+            color: white;
+        }
+
+        .stat-box .stat-label {
+            font-size: 10px;
+            opacity: 0.95;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            color: white;
+        }
+
+        .heatmap-grid {
+            display: inline-grid;
+            grid-template-rows: repeat(7, 35px);
+            grid-auto-flow: column;
+            gap: 8px;
+            width: 100%;
+            min-width: 600px;
+        }
+
+        .heatmap-day {
+            width: 35px;
+            height: 35px;
+            border-radius: 4px;
+            background: #ebedf0;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .heatmap-day:hover {
+            transform: scale(1.4);
+            box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        .heatmap-day.level-0 { background: #ebedf0; }
+        .heatmap-day.level-1 { background: #c6e48b; }
+        .heatmap-day.level-2 { background: #7bc96f; }
+        .heatmap-day.level-3 { background: #239a3b; }
+        .heatmap-day.level-4 { background: #196127; }
+
+        .heatmap-legend {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 15px;
+            font-size: 11px;
+            color: #586069;
+        }
+
+        .heatmap-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .heatmap-legend-square {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+
+        /* Infos mémoire */
+        .memory-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #e8ece8;
+        }
+
+        .memory-card h3 {
+            color: #1a1a1a;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .memory-section {
+            margin-bottom: 16px;
+        }
+
+        .memory-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .memory-section h4 {
+            color: #4b5563;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .memory-list {
+            list-style: none;
+        }
+
+        .memory-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            background: #f9fafb;
+            border-radius: 8px;
+            border-left: 3px solid #4a9b4f;
+        }
+
+        .memory-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .memory-item .name {
+            color: #1a1a1a;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .memory-item .size {
+            color: #1a1a1a;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .memory-item .size.description {
+            color: #6b7280;
+            font-weight: 500;
+            font-size: 13px;
+        }
+
+        /* Logs */
+        .logs-section {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #e8ece8;
+            margin-top: 20px;
+        }
+
+        #logs-container {
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            margin-top: 12px;
+        }
+
+        #logs-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #logs-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        #logs-container::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        #logs-container::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        .logs-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .logs-header h3 {
+            color: #1a1a1a;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logs-filters {
+            display: flex;
+            gap: 8px;
+        }
+
+        .log-filter-btn {
+            padding: 6px 14px;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+            background: white;
+            color: #4b5563;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .log-filter-btn:hover {
+            border-color: #4a9b4f;
+            color: #4a9b4f;
+            background: #f9fafb;
+        }
+
+        .log-filter-btn.active {
+            background: #4a9b4f;
+            color: white;
+            border-color: #4a9b4f;
+        }
+
+        .log-entry {
+            background: #f9fafb;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 12px;
+            border-left: 3px solid #3b82f6;
+            display: flex;
+            align-items: start;
+            gap: 10px;
+        }
+
+        .log-entry.error {
+            border-left-color: #ef4444;
+            background: #fef2f2;
+        }
+
+        .log-entry.warning {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .log-entry.info {
+            border-left-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .log-time {
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .log-level {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .log-level.error {
+            background: #dc3545;
+            color: white;
+        }
+
+        .log-level.warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .log-level.info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .log-message {
+            flex: 1;
+            color: #2d3748;
+            line-height: 1.5;
+        }
+
+        .no-data {
+            color: #9ca3af;
+            text-align: center;
+            padding: 24px;
+            font-style: italic;
+            font-size: 14px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-left">
+                <h1>
+                    <i class="fas fa-chart-line"></i>
+                    Monitoring Système
+                </h1>
+                <p class="subtitle">Tableau de bord administrateur • Dernière mise à jour : <span id="last-update">-</span></p>
+            </div>
+            <button class="refresh-btn" onclick="loadMonitoringData()">
+                <i class="fas fa-sync-alt"></i>
+                Actualiser
+            </button>
+        </div>
+
+        <!-- Services -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div class="stat-icon app">
+                        <i class="fas fa-mobile-alt"></i>
+                    </div>
+                    <h3>Application</h3>
+                </div>
+                <div id="app-stats">
+                    <div class="stat-item loading">
+                        <span class="stat-label">Chargement...</span>
+                        <span class="stat-value">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="stat-icon postgres">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <h3>PostgreSQL</h3>
+                    </div>
+                    <span id="postgres-status-header"></span>
+                </div>
+                <div id="postgres-stats">
+                    <div class="stat-item loading">
+                        <span class="stat-label">Chargement...</span>
+                        <span class="stat-value">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-card-header">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <div class="stat-icon minio">
+                            <i class="fas fa-box"></i>
+                        </div>
+                        <h3>MinIO</h3>
+                    </div>
+                    <span id="minio-status-header"></span>
+                </div>
+                <div id="minio-stats">
+                    <div class="stat-item loading">
+                        <span class="stat-label">Chargement...</span>
+                        <span class="stat-value">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Layout principal -->
+        <div class="monitoring-layout">
+            <!-- Colonne gauche : Stats + Logs -->
+            <div>
+                <!-- Statistiques Activité -->
+                <div class="heatmap-card">
+                    <h3><i class="fas fa-chart-bar"></i> Statistiques d'activité</h3>
+                    <div class="heatmap-header-row">
+                        <div class="heatmap-filters">
+                            <button class="filter-btn" onclick="changeHeatmapPeriod('week')">Semaine</button>
+                            <button class="filter-btn active" onclick="changeHeatmapPeriod('month')">Mois</button>
+                            <button class="filter-btn" onclick="changeHeatmapPeriod('year')">Année</button>
+                            <button class="filter-btn" onclick="changeHeatmapPeriod('all')">Tout</button>
+                        </div>
+                        <div class="stats-boxes" id="activity-stats">
+                            <div class="stat-box loading">
+                                <div class="stat-value">-</div>
+                                <div class="stat-label">Chargement...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="activity-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Logs d'Application -->
+                <div class="logs-section">
+                    <div class="logs-header">
+                        <div>
+                            <h3>
+                                <i class="fas fa-clipboard-list"></i>
+                                Logs d'Application
+                                <span id="logs-count" style="font-size: 13px; font-weight: 400; color: #6b7280; margin-left: 8px;">(0)</span>
+                            </h3>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <div class="logs-filters">
+                                <button class="log-filter-btn active" id="period-all" onclick="changeLogPeriod('all')">Tous</button>
+                                <button class="log-filter-btn" id="period-deployment" onclick="changeLogPeriod('deployment')">Déploiement</button>
+                                <button class="log-filter-btn" id="period-hour" onclick="changeLogPeriod('hour')">1h</button>
+                                <button class="log-filter-btn" id="period-day" onclick="changeLogPeriod('day')">24h</button>
+                                <button class="log-filter-btn" id="period-week" onclick="changeLogPeriod('week')">7j</button>
+                                <button class="log-filter-btn" id="period-month" onclick="changeLogPeriod('month')">30j</button>
+                            </div>
+                            <div class="logs-filters" style="margin-left: 8px;">
+                                <button class="log-filter-btn active" id="level-all" onclick="filterLogs('all')">Tous</button>
+                                <button class="log-filter-btn" id="level-info" onclick="filterLogs('info')">Info</button>
+                                <button class="log-filter-btn" id="level-warning" onclick="filterLogs('warning')">Warning</button>
+                                <button class="log-filter-btn" id="level-error" onclick="filterLogs('error')">Error</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="logs-container">
+                        <div class="no-data loading">Chargement des logs...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Colonne droite : Mémoire -->
+            <div class="memory-card">
+                <h3><i class="fas fa-server"></i> Mémoire</h3>
+                
+                <div class="memory-section">
+                    <h4>📊 PostgreSQL</h4>
+                    <ul class="memory-list" id="postgres-memory">
+                        <li class="memory-item loading">
+                            <span class="name">Chargement...</span>
+                            <span class="size">-</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="memory-section">
+                    <h4>📦 MinIO</h4>
+                    <ul class="memory-list" id="minio-memory">
+                        <li class="memory-item loading">
+                            <span class="name">Chargement...</span>
+                            <span class="size">-</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+        let heatmapPeriod = 'month';
+        let logFilter = 'all';
+        let logPeriod = 'all';
+        let allLogs = [];
+        let monitoringData = null;
+        let activityChart = null;
+
+        function changeHeatmapPeriod(period) {
+            heatmapPeriod = period;
+            
+            // Mettre à jour les boutons actifs du heatmap
+            document.querySelectorAll('.heatmap-filters .filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Recharger uniquement le heatmap
+            if (monitoringData) {
+                updateHeatmap(monitoringData.performance);
+            }
+        }
+
+        function filterLogs(level) {
+            logFilter = level;
+            
+            // Mettre à jour les boutons actifs des niveaux
+            document.querySelectorAll('#level-all, #level-info, #level-warning, #level-error').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`level-${level}`).classList.add('active');
+            
+            // Filtrer et afficher les logs
+            displayLogs(allLogs);
+        }
+
+        async function changeLogPeriod(period) {
+            logPeriod = period;
+            
+            // Mettre à jour les boutons actifs des périodes
+            document.querySelectorAll('#period-all, #period-deployment, #period-hour, #period-day, #period-week, #period-month').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`period-${period}`).classList.add('active');
+            
+            // Recharger les logs avec la nouvelle période
+            await loadLogsByPeriod(period);
+        }
+
+        async function loadLogsByPeriod(period) {
+            try {
+                // Créer un handler IPC séparé pour récupérer les logs par période
+                // Pour l'instant, on filtre côté client, mais on pourrait créer un handler dédié
+                const data = await ipcRenderer.invoke('get-monitoring-data');
+                allLogs = data.logs || [];
+                
+                // Filtrer par période côté client (en attendant un handler dédié)
+                if (period !== 'all') {
+                    const now = new Date();
+                    let cutoffDate;
+                    
+                    if (period === 'deployment') {
+                        // On utilisera tous les logs car ils sont déjà depuis le déploiement
+                        // (on pourrait charger la date de déploiement si nécessaire)
+                        cutoffDate = null;
+                    } else {
+                        const periodMap = {
+                            'hour': 60 * 60 * 1000,
+                            'day': 24 * 60 * 60 * 1000,
+                            'week': 7 * 24 * 60 * 60 * 1000,
+                            'month': 30 * 24 * 60 * 60 * 1000
+                        };
+                        
+                        if (periodMap[period]) {
+                            cutoffDate = new Date(now.getTime() - periodMap[period]);
+                            allLogs = allLogs.filter(log => new Date(log.timestamp) >= cutoffDate);
+                        }
+                    }
+                }
+                
+                displayLogs(allLogs);
+            } catch (error) {
+                console.error('[MONITORING] Erreur chargement logs par période:', error);
+            }
+        }
+
+        async function loadMonitoringData() {
+            try {
+                console.log('[MONITORING] Chargement des données...');
+                
+                const data = await ipcRenderer.invoke('get-monitoring-data');
+                console.log('[MONITORING] Données reçues:', data);
+                monitoringData = data;
+                allLogs = data.logs || [];
+
+                // Mise à jour de l'heure
+                const now = new Date();
+                document.getElementById('last-update').textContent = now.toLocaleTimeString('fr-FR');
+
+                // Application Stats
+                const appStatsHTML = `
+                    <div class="stat-item">
+                        <span class="stat-label"><i class="fas fa-clock"></i> Uptime</span>
+                        <span class="stat-value">${data.app.uptime}</span>
+                    </div>
+                `;
+                document.getElementById('app-stats').innerHTML = appStatsHTML;
+
+                // PostgreSQL Stats
+                const pgStatus = data.services.postgres.status;
+                const pgStatusBadge = pgStatus === 'healthy' 
+                    ? '<span class="status-badge healthy"><i class="fas fa-check-circle"></i> healthy</span>'
+                    : '<span class="status-badge error"><i class="fas fa-times-circle"></i> error</span>';
+                
+                // Mettre le statut dans le header
+                document.getElementById('postgres-status-header').innerHTML = pgStatusBadge;
+                
+                let pgStatsHTML = '';
+                if (pgStatus === 'healthy') {
+                    const pg = data.services.postgres;
+                    pgStatsHTML = `
+                        <div class="stat-item">
+                            <span class="stat-label">Taille DB</span>
+                            <span class="stat-value">${pg.details.dbSize}</span>
+                        </div>
+                    `;
+                } else {
+                    pgStatsHTML = `
+                        <div class="stat-item">
+                            <span class="stat-label">Erreur</span>
+                            <span class="stat-value" style="color: #ef4444; font-size: 12px;">${data.services.postgres.error || 'Non disponible'}</span>
+                        </div>
+                    `;
+                }
+                document.getElementById('postgres-stats').innerHTML = pgStatsHTML;
+
+                // MinIO Stats
+                const minioStatus = data.services.minio.status;
+                const minioStatusBadge = minioStatus === 'healthy' 
+                    ? '<span class="status-badge healthy"><i class="fas fa-check-circle"></i> healthy</span>'
+                    : '<span class="status-badge error"><i class="fas fa-times-circle"></i> error</span>';
+                
+                // Mettre le statut dans le header
+                document.getElementById('minio-status-header').innerHTML = minioStatusBadge;
+                
+                let minioStatsHTML = '';
+                if (minioStatus === 'healthy') {
+                    const minio = data.services.minio;
+                    // Calculer la taille totale des buckets
+                    let totalSizeBytes = 0;
+                    if (minio.buckets && minio.buckets.length > 0) {
+                        minio.buckets.forEach(bucket => {
+                            totalSizeBytes += bucket.sizeBytes || 0;
+                        });
+                    }
+                    
+                    // Formater la taille totale
+                    let totalSizeFormatted;
+                    if (totalSizeBytes >= 1024 * 1024 * 1024) {
+                        totalSizeFormatted = (totalSizeBytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+                    } else if (totalSizeBytes >= 1024 * 1024) {
+                        totalSizeFormatted = (totalSizeBytes / 1024 / 1024).toFixed(2) + ' MB';
+                    } else if (totalSizeBytes >= 1024) {
+                        totalSizeFormatted = (totalSizeBytes / 1024).toFixed(2) + ' KB';
+                    } else {
+                        totalSizeFormatted = totalSizeBytes + ' B';
+                    }
+                    
+                    minioStatsHTML = `
+                        <div class="stat-item">
+                            <span class="stat-label">Taille totale</span>
+                            <span class="stat-value">${totalSizeFormatted}</span>
+                        </div>
+                    `;
+                } else {
+                    minioStatsHTML = `
+                        <div class="stat-item">
+                            <span class="stat-label">Erreur</span>
+                            <span class="stat-value" style="color: #ef4444; font-size: 12px;">${data.services.minio.error || 'Non disponible'}</span>
+                        </div>
+                    `;
+                }
+                document.getElementById('minio-stats').innerHTML = minioStatsHTML;
+
+                // Heatmap
+                updateHeatmap(data.performance);
+
+                // Mémoire PostgreSQL
+                if (data.performance.memoryStats.tableSizes) {
+                    const pgMemHTML = data.performance.memoryStats.tableSizes.map(table => {
+                        let countText = '';
+                        
+                        if (table.table_name === 'users' && table.details) {
+                            // Pour la table users, afficher opérateurs et admins séparément avec pluriel conditionnel
+                            const opText = table.details.operators === 1 ? 'opérateur' : 'opérateurs';
+                            const adminText = table.details.admins === 1 ? 'admin' : 'admins';
+                            countText = ` (${table.details.operators} ${opText}, ${table.details.admins} ${adminText})`;
+                        } else if (table.count !== undefined) {
+                            // Pour les autres tables, afficher simplement le nombre total
+                            countText = ` (${table.count})`;
+                        }
+                        
+                        return `
+                            <li class="memory-item">
+                                <span class="name">${table.table_name}${countText}</span>
+                                <span class="size">${table.size}</span>
+                            </li>
+                        `;
+                    }).join('');
+                    document.getElementById('postgres-memory').innerHTML = pgMemHTML;
+                }
+
+                // Mémoire MinIO (informations sur les buckets)
+                const minioContainer = document.getElementById('minio-memory');
+                if (data.services.minio.buckets && data.services.minio.buckets.length > 0) {
+                    minioContainer.innerHTML = data.services.minio.buckets.map(bucket => `
+                        <li class="memory-item">
+                            <span class="name">${bucket.name}</span>
+                            <span class="size">${bucket.size}</span>
+                        </li>
+                    `).join('');
+                } else {
+                    minioContainer.innerHTML = `
+                        <li class="memory-item">
+                            <span class="name">Aucun bucket</span>
+                            <span class="size">-</span>
+                        </li>
+                    `;
+                }
+
+                // Logs
+                displayLogs(allLogs);
+
+            } catch (error) {
+                console.error('[MONITORING] Erreur:', error);
+                document.getElementById('logs-container').innerHTML = `
+                    <div class="no-data">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Erreur lors du chargement: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function updateHeatmap(performanceData) {
+            // Déterminer la période
+            let days;
+            const today = new Date();
+            
+            switch(heatmapPeriod) {
+                case 'week':
+                    days = 7;
+                    break;
+                case 'month':
+                    days = 30;
+                    break;
+                case 'year':
+                    days = 365;
+                    break;
+                case 'all':
+                    if (performanceData.statsGlobales && performanceData.statsGlobales.premiere_ronde) {
+                        const firstDate = new Date(performanceData.statsGlobales.premiere_ronde);
+                        days = Math.ceil((today - firstDate) / (1000 * 60 * 60 * 24));
+                    } else {
+                        days = 365;
+                    }
+                    break;
+            }
+            
+            // Créer un map des données existantes
+            const dataMap = {};
+            performanceData.activiteParJour.forEach(item => {
+                const date = new Date(item.date);
+                const dateKey = date.toISOString().split('T')[0];
+                dataMap[dateKey] = parseInt(item.count);
+            });
+            
+            // Calculer les statistiques
+            let totalRondes = 0;
+            let joursAvecActivite = 0;
+            let maxRondesParJour = 0;
+            
+            for (let i = days - 1; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                const dateKey = date.toISOString().split('T')[0];
+                const count = dataMap[dateKey] || 0;
+                
+                totalRondes += count;
+                if (count > 0) joursAvecActivite++;
+                if (count > maxRondesParJour) maxRondesParJour = count;
+            }
+            
+            const moyenne = joursAvecActivite > 0 ? Math.round(totalRondes / joursAvecActivite) : 0;
+            
+            // Afficher les boxes
+            const container = document.getElementById('activity-stats');
+            container.innerHTML = `
+                <div class="stat-box">
+                    <div class="stat-value">${totalRondes}</div>
+                    <div class="stat-label">Total Rondes</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${joursAvecActivite}</div>
+                    <div class="stat-label">Jours Actifs</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${moyenne}</div>
+                    <div class="stat-label">Moyenne / Jour</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">${maxRondesParJour}</div>
+                    <div class="stat-label">Max / Jour</div>
+                </div>
+            `;
+
+            // Préparer les données pour le graphique
+            const labels = [];
+            const data = [];
+            
+            for (let i = days - 1; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                const dateKey = date.toISOString().split('T')[0];
+                const count = dataMap[dateKey] || 0;
+                
+                // Format de date selon la période
+                let label;
+                if (days <= 7) {
+                    label = date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+                } else if (days <= 30) {
+                    label = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+                } else if (days <= 365) {
+                    label = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+                } else {
+                    // Pour plus de 365 jours, inclure le jour ET le mois pour différencier
+                    label = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit' });
+                }
+                
+                labels.push(label);
+                data.push(count);
+            }
+            
+            // Si trop de labels, on va les espacer automatiquement dans Chart.js
+            const maxLabels = 30; // Nombre max de labels à afficher sur l'axe X
+            let labelStep = 1;
+            if (labels.length > maxLabels) {
+                labelStep = Math.ceil(labels.length / maxLabels);
+            }
+
+            // Créer ou mettre à jour le graphique
+            const ctx = document.getElementById('activity-chart');
+            if (ctx) {
+                if (activityChart) {
+                    activityChart.destroy();
+                }
+                
+                activityChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Nombre de rondes',
+                            data: data,
+                            borderColor: '#4a9b4f',
+                            backgroundColor: 'rgba(74, 155, 79, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 3,
+                            pointHoverRadius: 5,
+                            pointBackgroundColor: '#4a9b4f',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                padding: 10,
+                                titleFont: {
+                                    size: 13,
+                                    weight: 'bold'
+                                },
+                                bodyFont: {
+                                    size: 12
+                                },
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.parsed.y + ' rondes';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    stepSize: 1,
+                                    font: {
+                                        size: 11
+                                    },
+                                    color: '#6b7280'
+                                },
+                                grid: {
+                                    color: '#e5e7eb',
+                                    drawBorder: false
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    maxRotation: 45,
+                                    minRotation: 45,
+                                    font: {
+                                        size: 10
+                                    },
+                                    color: '#6b7280',
+                                    maxTicksLimit: 30,
+                                    callback: function(value, index) {
+                                        // Afficher seulement certains labels pour éviter la surcharge
+                                        if (labels.length > 30) {
+                                            const step = Math.ceil(labels.length / 30);
+                                            if (index % step !== 0 && index !== labels.length - 1) {
+                                                return '';
+                                            }
+                                        }
+                                        return labels[index] || '';
+                                    }
+                                },
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function displayLogs(logs) {
+            const logsContainer = document.getElementById('logs-container');
+            const logsCountEl = document.getElementById('logs-count');
+            
+            // Filtrer les logs selon le niveau sélectionné
+            let filteredLogs = logs;
+            if (logFilter !== 'all') {
+                filteredLogs = logs.filter(log => log.level === logFilter);
+            }
+
+            // Mettre à jour le compteur
+            if (logsCountEl) {
+                logsCountEl.textContent = `(${filteredLogs.length})`;
+            }
+
+            // Limiter à 500 logs maximum pour les performances
+            const maxDisplayedLogs = 500;
+            const totalLogs = filteredLogs.length;
+            const displayedLogs = filteredLogs.slice(0, maxDisplayedLogs);
+            const remainingLogs = totalLogs - maxDisplayedLogs;
+
+            if (displayedLogs && displayedLogs.length > 0) {
+                let html = displayedLogs.map(log => {
+                    const logDate = new Date(log.timestamp);
+                    const dateStr = logDate.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+                    const timeStr = logDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    
+                    return `
+                        <div class="log-entry ${log.level}">
+                            <span class="log-time">${dateStr} ${timeStr}</span>
+                            <span class="log-level ${log.level}">${log.level}</span>
+                            <span class="log-message">${log.message}</span>
+                        </div>
+                    `;
+                }).join('');
+                
+                // Afficher un message si des logs ont été tronqués
+                if (remainingLogs > 0) {
+                    html += `
+                        <div class="no-data" style="padding: 12px; font-style: italic; color: #6b7280; border-top: 1px solid #e5e7eb; margin-top: 8px;">
+                            ... ${remainingLogs} autre(s) log(s) masqué(s) (affichage limité à ${maxDisplayedLogs} logs pour les performances)
+                        </div>
+                    `;
+                }
+                
+                logsContainer.innerHTML = html;
+            } else {
+                logsContainer.innerHTML = '<div class="no-data">Aucun log disponible pour cette période</div>';
+            }
+        }
+
+        // Charger les données au démarrage
+        window.addEventListener('DOMContentLoaded', () => {
+            loadMonitoringData();
+            // Auto-refresh toutes les 30 secondes
+            setInterval(loadMonitoringData, 30000);
+        });
+    </script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="src/components/network-indicator.js"></script>
+</body>
+</html>

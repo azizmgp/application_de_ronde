@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paramètres - Application de Ronde</title>
+    <link rel="stylesheet" href="../styles/components.css">
+    <link rel="stylesheet" href="../styles/parametres.css">
+    <style>
+        .sync-status {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .sync-info {
+            margin-bottom: 15px;
+        }
+        
+        .sync-info p {
+            margin: 5px 0;
+        }
+        
+        .sync-details {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .sync-details p {
+            margin: 5px 0;
+        }
+        
+        .sync-button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+        
+        .sync-button:hover:not(:disabled) {
+            background: #2563eb;
+        }
+        
+        .sync-button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        
+        .sync-icon {
+            font-size: 18px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #3b82f6;
+            transition: width 0.3s;
+            width: 0%;
+        }
+        
+        .sync-message {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+    <button class="back-button" onclick="window.history.back()">
+        <span class="icon">←</span>
+        <span>Retour</span>
+    </button>
+
+    <div class="container">
+        <header>
+            <h1>Paramètres</h1>
+        </header>
+        
+        <main>
+            <form id="settingsForm" class="settings-form">
+                <div class="form-section">
+                    <h2>Général</h2>
+                    <div class="form-group">
+                        <label for="language">Langue</label>
+                        <select id="language" name="language">
+                            <option value="fr">Français</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="theme">Thème</label>
+                        <select id="theme" name="theme">
+                            <option value="light">Clair</option>
+                            <option value="dark">Sombre</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h2>Zones de Ronde</h2>
+                    <div class="zones-container">
+                        <div class="zone-item">
+                            <input type="text" name="zones[]" placeholder="Nom de la zone" value="Zone 1">
+                            <button type="button" class="remove-zone">×</button>
+                        </div>
+                        <button type="button" id="addZone" class="add-zone">+ Ajouter une zone</button>
+                    </div>
+                </div>
+
+                <div class="form-section" id="sync-section">
+                    <h2>🔄 Synchronisation</h2>
+                    <div class="sync-status" id="syncStatus">
+                        <div class="sync-info">
+                            <p><strong>Mode actuel:</strong> <span id="currentMode">-</span></p>
+                            <p id="pendingDataInfo" style="display: none;"><strong>Données en attente:</strong> <span id="pendingCount">-</span></p>
+                            <p id="preloadInfo" style="display: none;"><strong>Préchargement disponible:</strong> <span id="preloadStatus">-</span></p>
+                        </div>
+                        <div class="sync-details" id="syncDetails" style="display: none;">
+                            <p>📊 <strong>Rondes:</strong> <span id="pendingRondes">0</span></p>
+                            <p>📝 <strong>Mesures:</strong> <span id="pendingMesures">0</span></p>
+                            <p>📎 <strong>Fichiers:</strong> <span id="pendingFichiers">0</span></p>
+                            <p>📄 <strong>Rapports:</strong> <span id="pendingRapports">0</span></p>
+                        </div>
+                        <div id="syncButtonsContainer">
+                            <button type="button" id="syncButton" class="sync-button" onclick="triggerSync()" style="display: none;">
+                                <span class="sync-icon">🔄</span>
+                                <span id="syncButtonText">Synchroniser les données</span>
+                            </button>
+                            <button type="button" id="preloadButton" class="sync-button" onclick="triggerPreload()" style="display: none; background: #10b981;">
+                                <span class="sync-icon">⬇️</span>
+                                <span>Précharger les données pour mode offline</span>
+                            </button>
+                        </div>
+                        <div id="syncProgress" style="display: none; margin-top: 10px;">
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            <p class="sync-message" id="syncMessage">Synchronisation en cours...</p>
+                        </div>
+                        <div id="syncResult" style="display: none; margin-top: 10px;"></div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h2>Notifications</h2>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" name="notifications" checked>
+                            Activer les notifications
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label for="notificationSound">Son de notification</label>
+                        <select id="notificationSound" name="notificationSound">
+                            <option value="default">Par défaut</option>
+                            <option value="custom">Personnalisé</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="save-button">Enregistrer</button>
+                    <button type="reset" class="reset-button">Réinitialiser</button>
+                </div>
+            </form>
+        </main>
+    </div>
+    <script>
+        // Vérifier le mode et afficher la section de synchronisation
+        document.addEventListener('DOMContentLoaded', async () => {
+            const appMode = localStorage.getItem('app_mode') || 'online';
+            const currentModeSpan = document.getElementById('currentMode');
+            const pendingDataInfo = document.getElementById('pendingDataInfo');
+            const preloadInfo = document.getElementById('preloadInfo');
+            const syncButton = document.getElementById('syncButton');
+            const preloadButton = document.getElementById('preloadButton');
+            const syncButtonText = document.getElementById('syncButtonText');
+            
+            if (appMode === 'offline') {
+                currentModeSpan.textContent = 'Mode Offline';
+                currentModeSpan.style.color = '#f59e0b';
+                pendingDataInfo.style.display = 'block';
+                preloadInfo.style.display = 'none';
+                syncButton.style.display = 'block';
+                preloadButton.style.display = 'none';
+                syncButtonText.textContent = 'Synchroniser vers Online';
+                await loadSyncStatus();
+            } else {
+                currentModeSpan.textContent = 'Mode Online';
+                currentModeSpan.style.color = '#10b981';
+                pendingDataInfo.style.display = 'none';
+                preloadInfo.style.display = 'block';
+                syncButton.style.display = 'none';
+                preloadButton.style.display = 'block';
+                await loadPreloadStatus();
+            }
+        });
+
+        // Charger le statut de synchronisation (mode offline)
+        async function loadSyncStatus() {
+            try {
+                const status = await window.electron.invoke('get-offline-status');
+                if (status.success) {
+                    const pending = status.pending;
+                    const total = (pending.rondes || 0) + (pending.mesures || 0) + (pending.fichiers || 0) + (pending.rapports || 0);
+                    
+                    document.getElementById('pendingCount').textContent = total;
+                    document.getElementById('pendingRondes').textContent = pending.rondes || 0;
+                    document.getElementById('pendingMesures').textContent = pending.mesures || 0;
+                    document.getElementById('pendingFichiers').textContent = pending.fichiers || 0;
+                    document.getElementById('pendingRapports').textContent = pending.rapports || 0;
+                    
+                    if (total > 0) {
+                        document.getElementById('syncDetails').style.display = 'block';
+                        document.getElementById('syncButton').disabled = false;
+                    } else {
+                        document.getElementById('syncDetails').style.display = 'none';
+                        document.getElementById('syncButton').disabled = true;
+                    }
+                }
+            } catch (error) {
+                console.error('Erreur chargement statut sync:', error);
+            }
+        }
+
+        // Déclencher la synchronisation
+        async function triggerSync() {
+            const syncButton = document.getElementById('syncButton');
+            const syncProgress = document.getElementById('syncProgress');
+            const syncResult = document.getElementById('syncResult');
+            const progressFill = document.getElementById('progressFill');
+            const syncMessage = document.getElementById('syncMessage');
+            
+            // Récupérer l'email de l'utilisateur
+            const userStr = localStorage.getItem('user');
+            if (!userStr) {
+                alert('Erreur: Utilisateur non trouvé');
+                return;
+            }
+            
+            const user = JSON.parse(userStr);
+            const userEmail = user.email || localStorage.getItem('offline_user_email');
+            
+            if (!userEmail) {
+                alert('Erreur: Email utilisateur non trouvé');
+                return;
+            }
+            
+            // Désactiver le bouton et afficher la progression
+            syncButton.disabled = true;
+            syncProgress.style.display = 'block';
+            syncResult.style.display = 'none';
+            progressFill.style.width = '0%';
+            syncMessage.textContent = 'Synchronisation en cours...';
+            
+            try {
+                // Simuler progression
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += 10;
+                    if (progress <= 90) {
+                        progressFill.style.width = progress + '%';
+                    }
+                }, 200);
+                
+                // Lancer la synchronisation
+                const result = await window.electron.invoke('sync-offline-data', userEmail);
+                
+                clearInterval(progressInterval);
+                progressFill.style.width = '100%';
+                
+                if (result.success) {
+                    syncMessage.textContent = '✅ Synchronisation terminée avec succès!';
+                    syncResult.innerHTML = `
+                        <div style="background: #d1fae5; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                            <p><strong>✅ ${result.message || 'Synchronisation réussie'}</strong></p>
+                            ${result.synced ? `
+                                <p>📊 Rondes: ${result.synced.rondes?.synced || 0} synchronisées</p>
+                                <p>📝 Mesures: ${result.synced.mesures?.synced || 0} synchronisées</p>
+                                <p>📎 Fichiers: ${result.synced.fichiers?.synced || 0} synchronisés</p>
+                                <p>📄 Rapports: ${result.synced.rapports?.synced || 0} synchronisés</p>
+                            ` : ''}
+                        </div>
+                    `;
+                    syncResult.style.display = 'block';
+                    
+                    // Recharger le statut
+                    setTimeout(() => {
+                        loadSyncStatus();
+                        syncProgress.style.display = 'none';
+                        syncButton.disabled = false;
+                    }, 2000);
+                } else {
+                    syncMessage.textContent = '❌ Erreur lors de la synchronisation';
+                    syncResult.innerHTML = `
+                        <div style="background: #fee2e2; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                            <p><strong>❌ Erreur:</strong> ${result.error || 'Erreur inconnue'}</p>
+                            ${result.requiresManualAction ? '<p>⚠️ Action manuelle requise: Vérifiez que votre email correspond à un compte utilisateur.</p>' : ''}
+                        </div>
+                    `;
+                    syncResult.style.display = 'block';
+                    syncButton.disabled = false;
+                }
+            } catch (error) {
+                syncMessage.textContent = '❌ Erreur lors de la synchronisation';
+                syncResult.innerHTML = `
+                    <div style="background: #fee2e2; padding: 10px; border-radius: 5px; margin-top: 10px;">
+                        <p><strong>❌ Erreur:</strong> ${error.message}</p>
+                    </div>
+                `;
+                syncResult.style.display = 'block';
+                syncButton.disabled = false;
+            }
+        }
+    </script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+</html> 

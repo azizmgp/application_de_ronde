@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Étape de la ronde</title>
+    <!-- Module de debug pour capturer [object Object] navigation -->
+    <script src="../js/debug-object-navigation.js"></script>
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/etape.css">
+    <link rel="stylesheet" href="../styles/etape_improved.css">
+    <link rel="stylesheet" href="../styles/etape_topbar.css">
+    <link rel="stylesheet" href="../styles/etape_maincontent.css">
+    <link rel="stylesheet" href="../styles/etape_animations.css">
+    <link rel="stylesheet" href="../styles/etape_verification_sync.css">
+    
+
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    
+    <style>
+        /* STYLES HARMONISÉS POUR LES ÉTAPES - Identiques à verification.css */
+        .step-item {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            margin-bottom: 4px;
+            background: #fff !important;
+            border: 2px solid transparent;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .step-item.active {
+            background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%) !important;
+            color: #1e40af !important;
+            border: 2px solid #3b82f6 !important;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.15) !important;
+        }
+
+        .step-item.completed {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%) !important;
+            color: #166534 !important;
+            border: 2px solid #22c55e !important;
+            box-shadow: 0 2px 8px rgba(34, 197, 94, 0.15) !important;
+        }
+
+        .step-item.skipped {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+            color: #92400e !important;
+            border: 2px solid #f59e0b !important;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15) !important;
+        }
+
+        .step-item.future {
+            background: #fff !important;
+            color: #6b7280 !important;
+            border: 2px solid #e5e7eb !important;
+            opacity: 0.7;
+        }
+
+        /* Numéros d'étapes colorés selon le statut */
+        .step-number {
+            min-width: 22px;
+            height: 22px;
+            font-size: 12px;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-right: 2px;
+            transition: all 0.3s ease;
+        }
+
+        .step-item.active .step-number {
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%) !important;
+            color: white !important;
+            box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3) !important;
+        }
+
+        .step-item.completed .step-number {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%) !important;
+            color: white !important;
+            box-shadow: 0 2px 4px rgba(34, 197, 94, 0.3) !important;
+        }
+
+        .step-item.skipped .step-number {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+            color: white !important;
+            box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3) !important;
+        }
+
+        .step-item.future .step-number {
+            background: #e2e8f0 !important;
+            color: #64748b !important;
+        }
+
+        /* Style pour le bouton "Retour au rapport" */
+        .rapport-btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+            color: white !important;
+            border: none !important;
+            margin-bottom: 10px !important;
+        }
+
+        .rapport-btn:hover {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%) !important;
+            transform: translateY(-1px) !important;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3) !important;
+        }
+
+        /* Titres colorés selon le statut */
+        .step-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e40af;
+            margin-bottom: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: color 0.3s ease;
+        }
+
+        .step-item.completed .step-title {
+            color: #166534 !important;
+            font-weight: 700 !important;
+        }
+
+        .step-item.skipped .step-title {
+            color: #92400e !important;
+            font-weight: 700 !important;
+        }
+
+        .step-item.future .step-title {
+            color: #6b7280 !important;
+            font-weight: 500 !important;
+        }
+
+        /* Points de statut colorés */
+        .step-status-dot {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            border: 1px solid #fff;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .step-item.completed .step-status-dot {
+            background: #22c55e !important;
+        }
+
+        .step-item.skipped .step-status-dot {
+            background: #f59e0b !important;
+        }
+
+        .step-item.active .step-status-dot {
+            background: #3b82f6 !important;
+        }
+
+        .step-item.future .step-status-dot {
+            background: #cbd5e1 !important;
+        }
+
+        /* NOUVELLE ZONE SIMPLE POUR LE PLAN GÉNÉRAL */
+          .simple-image-container {
+              background: white;
+              border-radius: 10px;
+              padding: 0;
+              margin: 0;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+              display: flex;
+              flex-direction: column;
+              flex: 1;
+              overflow: hidden;
+              height: 100%;
+              min-height: 0;
+          }
+          
+          .simple-image-container h2 {
+              display: none;
+          }
+          
+          .simple-image-zone {
+              width: 100%;
+              flex: 1;
+              border: 1px solid #ddd;
+
+              overflow: hidden;
+              position: relative;
+              min-height: 0;
+              background: #f8f9fa;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+          }
+          
+          .simple-image-zone img {
+              max-width: 100%;
+              max-height: 100%;
+              object-fit: contain;
+              display: block;
+              border-radius: 10px;
+              cursor: pointer;
+              transition: transform 0.2s ease, box-shadow 0.2s ease;
+          }
+          
+          .simple-image-zone img:hover {
+              transform: scale(1.02);
+              box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+          }
+          
+          /* Styles pour les images du carousel Vue 3D */
+          .carousel-slide img {
+              cursor: pointer !important;
+              transition: transform 0.2s ease, box-shadow 0.2s ease;
+          }
+          
+          .carousel-slide img:hover {
+              transform: scale(1.05);
+              box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+          }
+
+        .no-image-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            border: 2px dashed #dee2e6;
+            border-radius: 8px;
+            color: #6c757d;
+            text-align: center;
+            min-height: 200px;
+        }
+        
+        .no-image-placeholder i {
+            margin-bottom: 1rem;
+            opacity: 0.7;
+        }
+        
+        .no-image-placeholder p {
+            margin: 0.5rem 0;
+            font-weight: 500;
+            font-size: 1.1rem;
+        }
+        
+        .no-image-placeholder small {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .loading-message {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            color: #007bff;
+            font-size: 1.1rem;
+        }
+        
+        .loading-message i {
+            margin-right: 0.5rem;
+        }
+        
+        .error-message {
+            color: #dc3545;
+            text-align: center;
+            padding: 1rem;
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 4px;
+            margin: 1rem 0;
+        }
+        
+        /* Indicateur de performance SPA */
+        .spa-performance-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(45deg, #4CAF50, #8BC34A);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 10000;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            display: none;
+            animation: slideInRight 0.3s ease;
+        }
+        
+        .spa-performance-indicator.show {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .spa-lightning {
+            color: #FFD700;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+#typeRondeLabel {
+  color: #fff;
+  font-weight: 500;
+  font-size: 1.1em;
+  letter-spacing: 0.5px;
+}
+
+
+
+/* S'assurer que le bouton reste complètement visible */
+.action-button-container {
+    position: relative !important;
+    z-index: 10 !important;
+    margin-top: 20px !important;
+    margin-bottom: 0 !important;
+    padding: 10px 0 !important;
+    display: flex !important;
+    justify-content: center !important;
+}
+
+/* Masquer la barre de navigation Précédent/Suivant */
+.nav-buttons {
+    display: none !important;
+}
+
+          /* STYLES RESPONSIFS - TOUT DOIT FIT DANS L'ÉCRAN SANS SCROLLBAR */
+          @media screen and (max-width: 1024px) {
+              .etape-layout {
+                  flex-direction: column !important;
+                  height: calc(100vh - 60px) !important;
+                  overflow: hidden !important;
+              }
+              
+              .sidebar {
+                  width: 100% !important;
+                  height: auto !important;
+                  max-height: 20vh !important;
+                  min-height: 100px !important;
+                  order: 1 !important;
+                  flex-shrink: 0 !important;
+                  overflow: hidden !important;
+              }
+              
+              .main-content {
+                  order: 2 !important;
+                  flex: 1 !important;
+                  height: auto !important;
+                  overflow: hidden !important;
+                  display: flex !important;
+                  flex-direction: column !important;
+                  padding: 10px !important;
+              }
+              
+              .main-header {
+                  flex-shrink: 0 !important;
+                  margin-bottom: 8px !important;
+
+              }
+              
+              .etape-section {
+                  flex: 1 !important;
+                  display: flex !important;
+                  flex-direction: column !important;
+                  overflow: hidden !important;
+                  margin: 0 !important;
+              }
+              
+              .simple-image-container {
+                  flex: 1 !important;
+                  padding: 10px !important;
+                  margin: 0 !important;
+              }
+              
+              .simple-image-zone {
+                  flex: 1 !important;
+                  min-height: 0 !important;
+              }
+              
+              .action-button-container {
+                  flex-shrink: 0 !important;
+                  margin-top: 8px !important;
+                  margin-bottom: 0 !important;
+                  padding: 0 10px !important;
+              }
+          }
+          
+          /* Responsive - Orientation portrait */
+          @media screen and (orientation: portrait) {
+              html, body {
+                  overflow-x: hidden !important;
+                  width: 100% !important;
+                  max-width: 100vw !important;
+              }
+              
+              .etape-container,
+              .app-wrapper,
+              .content-container,
+              .etape-layout,
+              .main-content {
+                  width: 100% !important;
+                  max-width: 100vw !important;
+                  overflow-x: hidden !important;
+              }
+              
+              img {
+                  max-width: 100% !important;
+                  width: auto !important;
+                  height: auto !important;
+                  display: block !important;
+              }
+              
+              .simple-image-container {
+                  max-height: 60vh !important;
+                  padding: 8px !important;
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  overflow: hidden !important;
+              }
+              
+              .simple-image-zone {
+                  max-height: 50vh !important;
+                  min-height: 200px !important;
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  overflow: hidden !important;
+              }
+              
+              .simple-image-zone img {
+                  max-height: 100% !important;
+                  max-width: 100% !important;
+                  width: auto !important;
+                  height: auto !important;
+                  object-fit: contain !important;
+                  display: block !important;
+              }
+              
+              .image-grid {
+                  grid-template-columns: 1fr !important;
+                  gap: 6px !important;
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  overflow: hidden !important;
+              }
+              
+              .image-card {
+                  margin: 2px !important;
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  overflow: hidden !important;
+              }
+              
+              .image-card-body {
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  overflow: hidden !important;
+              }
+              
+              .image-wrapper {
+                  max-height: 40vh !important;
+                  min-height: 200px !important;
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  overflow: visible !important;
+                  display: flex !important;
+                  align-items: center !important;
+                  justify-content: center !important;
+              }
+              
+              .image-wrapper img,
+              #planImage img,
+              #vue3dImage img {
+                  max-width: 100% !important;
+                  width: auto !important;
+                  height: auto !important;
+                  max-height: 100% !important;
+                  object-fit: contain !important;
+                  display: block !important;
+              }
+              
+              #planImage,
+              #vue3dImage {
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  overflow: hidden !important;
+              }
+              
+              .etape-section {
+                  width: 100% !important;
+                  max-width: 100% !important;
+                  overflow-x: hidden !important;
+              }
+          }
+          
+          @media screen and (max-width: 768px) {
+              .top-nav {
+                  padding: 6px 12px !important;
+                  flex-wrap: wrap !important;
+                  flex-shrink: 0 !important;
+              }
+              
+              .top-nav a {
+                  font-size: 12px !important;
+                  padding: 6px 10px !important;
+              }
+              
+              .sidebar {
+                  max-height: 18vh !important;
+                  min-height: 80px !important;
+              }
+              
+              .simple-image-container {
+                  padding: 8px !important;
+                  margin: 0 !important;
+              }
+              
+              .simple-image-container h2 {
+                  font-size: 16px !important;
+                  margin-bottom: 6px !important;
+              }
+              
+              .action-button {
+                  padding: 8px 16px !important;
+                  font-size: 14px !important;
+              }
+              
+              .main-content {
+                  padding: 5px !important;
+              }
+              
+              .main-header {
+                  padding: 8px 12px !important;
+                  margin-bottom: 5px !important;
+              }
+              
+              .centered-title {
+                  font-size: 16px !important;
+              }
+          }
+          
+          @media screen and (max-width: 480px) {
+              .top-nav {
+                  padding: 4px 8px !important;
+              }
+              
+              .nav-left, .nav-right {
+                  flex: 1 !important;
+              }
+              
+              .nav-center {
+                  order: -1 !important;
+                  width: 100% !important;
+                  margin-bottom: 3px !important;
+              }
+              
+              .sidebar {
+                  max-height: 15vh !important;
+                  min-height: 60px !important;
+              }
+              
+              .simple-image-container {
+                  padding: 6px !important;
+                  margin: 0 !important;
+                  border-radius: 8px !important;
+              }
+              
+              .simple-image-container h2 {
+                  font-size: 14px !important;
+                  margin-bottom: 4px !important;
+              }
+              
+              .action-button {
+                  padding: 6px 12px !important;
+                  font-size: 13px !important;
+                  border-radius: 20px !important;
+              }
+              
+              .action-button i {
+                  font-size: 12px !important;
+              }
+              
+              .main-content {
+                  padding: 3px !important;
+              }
+              
+              .main-header {
+                  padding: 6px 10px !important;
+                  margin-bottom: 3px !important;
+              }
+              
+              .centered-title {
+                  font-size: 14px !important;
+              }
+          }
+          
+          @media screen and (max-width: 360px) {
+              .sidebar {
+                  max-height: 12vh !important;
+                  min-height: 50px !important;
+              }
+              
+              .simple-image-container {
+                  padding: 4px !important;
+                  margin: 0 !important;
+              }
+              
+              .simple-image-container h2 {
+                  font-size: 12px !important;
+                  margin-bottom: 3px !important;
+              }
+              
+              .action-button {
+                  padding: 5px 10px !important;
+                  font-size: 12px !important;
+              }
+              
+              .centered-title {
+                  font-size: 12px !important;
+              }
+}
+    </style>
+</head>
+<body>
+    <!-- Indicateur de performance SPA -->
+    <div id="spaPerformanceIndicator" class="spa-performance-indicator">
+        <i class="fas fa-bolt spa-lightning"></i>
+        <span id="spaNavTime">Navigation SPA</span>
+    </div>
+    
+    <div class="etape-container">
+        <!-- Barre de navigation supérieure -->
+        <div class="top-nav" style="display: flex; align-items: center; justify-content: space-between;">
+  <div class="nav-left" style="flex: 0 0 auto;">
+    <a href="page_accueil.html" id="backBtn"><i class="fas fa-arrow-left"></i> Retour</a>
+  </div>
+  <div class="nav-center" style="flex: 1 1 0; display: flex; justify-content: center; align-items: center;">
+    <span id="typeRondeLabel"></span>
+  </div>
+  <div class="nav-right" style="flex: 0 0 auto;">
+    <a href="page_accueil.html" id="homeBtn"><i class="fas fa-home"></i> Accueil</a>
+  </div>
+</div>
+
+        <div class="etape-layout">
+            <aside class="sidebar">
+                <!-- Barre de progression - Une seule ligne -->
+                <div class="progress-section">
+                    <div class="progress-line">
+                        <div class="progress-left">
+                            <span class="progress-percentage" id="progressPercentage">0%</span>
+                        </div>
+                        <div class="progress-bar" id="progressBar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-right">
+                            <span class="progress-text" id="progressText">0/0</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="steps-list">
+                    <!-- Les étapes seront injectées dynamiquement par JS -->
+                </div>
+                <div class="sidebar-actions">
+                    <!-- Bouton "Retour au rapport" - visible seulement si on vient du rapport -->
+                    <a href="rapport_ronde.html" class="sidebar-btn rapport-btn" id="retourRapportBtn" style="display: none;">
+                        <i class="fas fa-file-alt"></i> Retour au rapport
+                    </a>
+                    <a href="page_accueil.html" class="sidebar-btn cancel-btn">
+                        <i class="fas fa-times-circle"></i> Annuler la ronde
+                    </a>
+                    <a href="rapport_ronde.html" class="sidebar-btn finish-btn">
+                        <i class="fas fa-flag-checkered"></i> Terminer la ronde
+                    </a>
+                </div>
+            </aside>
+            
+            <main class="main-content">
+                <header class="main-header">
+                    <h1 id="etapeTitle" class="centered-title"></h1>
+                </header>
+                
+                <!-- Section du plan général (étape 0) - NOUVELLE ZONE SIMPLE -->
+                <section id="planGeneralSection" class="etape-section" style="margin: 2px !important; padding: 2px !important;">
+                    <div class="simple-image-container">
+                        <div id="planGeneralImage" class="simple-image-zone"></div>
+                    </div>
+                    <div class="action-button-container">
+                        <button class="action-button" id="startEtapesBtn">
+                            <i class="fas fa-play"></i> Commencer les étapes
+                        </button>
+                    </div>
+                </section>
+                
+                <!-- Section des étapes normales (1+) -->
+                <section id="etapeNormaleSection" class="etape-section">
+                    <div class="image-grid">
+                        <div class="image-card">
+                            <div class="image-card-header">
+                                <h2>Plan</h2>
+                            </div>
+                            <div class="image-card-body">
+                                <div id="planImage" class="image-wrapper"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="image-card">
+                            <div class="image-card-header">
+                                <h2>Equipement</h2>
+                            </div>
+                            <div class="image-card-body">
+                                <!-- Container pour le carousel Vue 3D dynamique - même structure que Plan détaillé -->
+                                <div id="vue3dImage" class="image-wrapper">
+                                    <div style="color: #666; text-align: center;">
+                                        <i class="fas fa-cube fa-2x" style="margin-bottom: 10px; opacity: 0.5;"></i>
+                                        <p>Photo non chargée</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="action-button-container">
+                        <button class="action-button" id="startVerificationBtn">
+                            <i class="fas fa-tasks"></i> Commencer les vérifications
+                        </button>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <script src="../js/rondeStore.js"></script>
+    <script src="../js/progression.js"></script>
+    <script src="../js/debug-etapes.js"></script>
+    <script src="../js/etape.js"></script>
+    
+
+
+    <!-- Lightbox pour affichage des images en grand -->
+    <div id="image-lightbox" class="image-lightbox">
+        <span class="lightbox-close">&times;</span>
+        <img id="lightbox-img" class="lightbox-img" src="" alt="Image agrandie">
+        <button id="lightbox-close-btn" class="lightbox-close-btn">Fermer</button>
+    </div>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+ </body>
+ </html>

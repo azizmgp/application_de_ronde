@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2025-01-15T10:00:00.000Z" agent="5.0" etag="xxx" version="22.1.16" type="device">
+  <diagram name="Architecture Complète Application Rondes" id="architecture-complete">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        
+        <!-- Titre -->
+        <mxCell id="title" value="Architecture Application de Gestion des Rondes" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- ============================================ -->
+        <!-- COUCHE CLIENT (FRONTEND) -->
+        <!-- ============================================ -->
+        <mxCell id="layer-client" value="COUCHE CLIENT - FRONTEND" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1976D2;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="80" width="1300" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Application Electron Desktop -->
+        <mxCell id="electron-app" value="Application Electron Desktop&#xa;(Multiplateforme)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#BBDEFB;strokeColor=#1976D2;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="100" y="140" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Interface Utilisateur -->
+        <mxCell id="ui" value="Interface Utilisateur&#xa;• HTML5/CSS3/JavaScript ES6+&#xa;• Interface moderne et responsive&#xa;• Gestion des événements" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#90CAF9;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="100" y="250" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Preload & IPC -->
+        <mxCell id="preload-ipc" value="Preload &amp; IPC&#xa;• Communication sécurisée&#xa;• Bridge API&#xa;• Canaux IPC" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#90CAF9;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="100" y="380" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Fonctionnalités Desktop -->
+        <mxCell id="desktop-features" value="Fonctionnalités Desktop&#xa;• Fichiers&#xa;• Notifications système&#xa;• Accès caméra" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#90CAF9;strokeColor=#1976D2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="100" y="510" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ============================================ -->
+        <!-- COUCHE SERVICES (BACKEND) -->
+        <!-- ============================================ -->
+        <mxCell id="layer-backend" value="COUCHE SERVICES - BACKEND" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#388E3C;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="650" width="1300" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Node.js + Express -->
+        <mxCell id="node-express" value="Node.js + Express.js&#xa;(Backend Server)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#388E3C;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="400" y="710" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- API REST -->
+        <mxCell id="api-rest" value="API REST&#xa;• Authentification&#xa;• Gestion utilisateurs&#xa;• CRUD Rondes&#xa;• Génération rapports&#xa;• Traitement données" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="400" y="820" width="200" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- Services Hybrides -->
+        <mxCell id="hybrid-services" value="Services Hybrides&#xa;• Hybrid DB Service&#xa;• Hybrid MinIO Service&#xa;• Configuration (local/serveur)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#A5D6A7;strokeColor=#388E3C;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="650" y="710" width="200" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- ============================================ -->
+        <!-- COUCHE DONNÉES -->
+        <!-- ============================================ -->
+        <mxCell id="layer-data" value="COUCHE DONNÉES" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3E0;strokeColor=#F57C00;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="960" width="1300" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- PostgreSQL -->
+        <mxCell id="postgres" value="PostgreSQL&#xa;(Base de Données)&#xa;• Utilisateurs &amp; authentification&#xa;• Types de rondes&#xa;• Rondes &amp; mesures&#xa;• Historique &amp; rapports&#xa;• Métadonnées" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="400" y="1020" width="200" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- MinIO -->
+        <mxCell id="minio" value="MinIO (S3-compatible)&#xa;(Stockage Fichiers)&#xa;• Images &amp; Photos&#xa;• Documents Excel&#xa;• Rapports PDF&#xa;• Logos &amp; ressources&#xa;• Exports JSON" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE0B2;strokeColor=#F57C00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="650" y="1020" width="200" height="140" as="geometry" />
+        </mxCell>
+
+        <!-- ============================================ -->
+        <!-- COUCHE RÉSEAU &amp; SÉCURITÉ -->
+        <!-- ============================================ -->
+        <mxCell id="layer-network" value="COUCHE RÉSEAU &amp; SÉCURITÉ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#7B1FA2;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="200" width="1300" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- WireGuard VPN -->
+        <mxCell id="wireguard" value="WireGuard VPN&#xa;(Accès Distant Sécurisé)&#xa;• Port 51820 UDP&#xa;• Interface Web (51821)&#xa;• Chiffrement bout-en-bout" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="900" y="250" width="200" height="120" as="geometry" />
+        </mxCell>
+
+        <!-- Clients Distants -->
+        <mxCell id="clients-distant" value="Clients Distants&#xa;• Utilisateurs externes&#xa;• Télétravail&#xa;• Accès mobile" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8BBD0;strokeColor=#C2185B;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="250" width="150" height="100" as="geometry" />
+        </mxCell>
+
+        <!-- Internet -->
+        <mxCell id="internet" value="Internet" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E1BEE7;strokeColor=#7B1FA2;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="380" width="100" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- ============================================ -->
+        <!-- COUCHE ORCHESTRATION (DOCKER) -->
+        <!-- ============================================ -->
+        <mxCell id="layer-docker" value="COUCHE ORCHESTRATION - DOCKER" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0F2F1;strokeColor=#00695C;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="500" width="1300" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Docker Compose -->
+        <mxCell id="docker-compose" value="Docker Compose&#xa;(Orchestration)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B2DFDB;strokeColor=#00695C;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="900" y="560" width="200" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Conteneurs -->
+        <mxCell id="container-postgres" value="rondes-postgres&#xa;Port: 5433" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#80CBC4;strokeColor=#00695C;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="900" y="640" width="90" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="container-minio" value="rondes-minio&#xa;Ports: 9002, 9003" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#80CBC4;strokeColor=#00695C;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1010" y="640" width="90" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="container-wireguard" value="rondes-wireguard&#xa;Port: 51820" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#80CBC4;strokeColor=#00695C;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="640" width="90" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Volumes Docker -->
+        <mxCell id="volumes" value="Volumes Docker&#xa;• postgres_data&#xa;• minio_data&#xa;• wireguard_data" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B2DFDB;strokeColor=#00695C;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1150" y="560" width="200" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- ============================================ -->
+        <!-- FLÈCHES DE COMMUNICATION -->
+        <!-- ============================================ -->
+        
+        <!-- IPC entre Electron et Preload -->
+        <mxCell id="edge-ipc" value="IPC" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="electron-app" target="preload-ipc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Communication IPC vers API -->
+        <mxCell id="edge-ipc-api" value="IPC → API REST" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1976D2;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="preload-ipc" target="api-rest">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="200" y="430" />
+              <mxPoint x="500" y="430" />
+              <mxPoint x="500" y="880" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- API vers PostgreSQL -->
+        <mxCell id="edge-api-db" value="SQL" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#388E3C;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="api-rest" target="postgres">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- API vers MinIO -->
+        <mxCell id="edge-api-minio" value="S3 API" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#388E3C;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="api-rest" target="minio">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="500" y="880" />
+              <mxPoint x="750" y="880" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Clients distants vers WireGuard -->
+        <mxCell id="edge-client-vpn" value="VPN" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;endFill=1;" edge="1" parent="1" source="clients-distant" target="wireguard">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Internet vers WireGuard -->
+        <mxCell id="edge-internet-vpn" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1" source="internet" target="wireguard">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- WireGuard vers Services -->
+        <mxCell id="edge-vpn-services" value="Accès sécurisé" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7B1FA2;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1" source="wireguard" target="api-rest">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1000" y="310" />
+              <mxPoint x="1000" y="880" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Docker Compose vers conteneurs -->
+        <mxCell id="edge-compose-containers" value="Orchestre" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695C;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1" source="docker-compose" target="container-postgres">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Conteneurs vers données -->
+        <mxCell id="edge-container-data" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695C;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1" source="container-postgres" target="postgres">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="945" y="1020" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="edge-container-minio" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#00695C;strokeWidth=2;endArrow=block;endFill=1;dashed=1;" edge="1" parent="1" source="container-minio" target="minio">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1055" y="1020" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Légende -->
+        <mxCell id="legend" value="LÉGENDE" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1200" width="100" height="30" as="geometry" />
+        </mxCell>
+
+        <mxCell id="legend-ipc" value="─── IPC (Communication Inter-Processus)" style="text;html=1;strokeColor=#1976D2;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1230" width="250" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="legend-api" value="─── API REST (Requêtes HTTP)" style="text;html=1;strokeColor=#388E3C;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1250" width="250" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="legend-vpn" value="─── VPN (Connexion sécurisée)" style="text;html=1;strokeColor=#7B1FA2;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1270" width="250" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="legend-docker" value="--- Docker (Orchestration)" style="text;html=1;strokeColor=#00695C;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;strokeDashArray=5 5;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1290" width="250" height="20" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+
+
+
+
+
+
+
+
+

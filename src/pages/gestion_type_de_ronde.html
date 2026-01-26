@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Types de Ronde</title>
+    <link rel="stylesheet" href="../styles/components.css">
+    <link rel="stylesheet" href="../styles/gestion_type_de_ronde.css">
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+</head>
+<body class="page-type_ronde">
+    <!-- Barre de navigation standardisée -->
+    <nav class="top-nav">
+        <a href="javascript:history.back()" class="nav-btn">
+            <i class="fas fa-arrow-left"></i>
+            <span>Retour</span>
+        </a>
+        <span class="nav-title">Gestion des Types de Ronde</span>
+        <a href="page_accueil.html" class="nav-btn">
+            <i class="fas fa-home"></i>
+            <span>Accueil</span>
+        </a>
+    </nav>
+
+    <div class="container">
+        <!-- Section de recherche -->
+        <div class="search-section">
+            <div class="search-container">
+                <div class="search-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="search-types" placeholder="Rechercher un type de ronde..." />
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des types de ronde -->
+            <div class="card-container">
+                <div class="card-header-actions">
+                    <h2>Types de ronde</h2>
+                <div class="header-actions">
+                    <div class="bulk-actions" id="bulk-actions" style="display: none;">
+                        <button id="btn-delete-selected" class="btn-delete-bulk">
+                            <i class="fas fa-trash"></i> Supprimer la sélection
+                        </button>
+                        <span id="selection-count" class="selection-count">0 sélectionné(s)</span>
+                    </div>
+                    <button id="btn-sort" class="btn-sort">
+                        <i class="fas fa-sort-amount-down"></i>
+                        <span>Triés par date (plus récent)</span>
+                    </button>
+                    <button id="btn-add-type" class="btn-add">
+                        <i class="fas fa-plus"></i> Ajouter un nouveau type de ronde
+                    </button>
+                </div>
+                </div>
+                
+                <div id="liste-types-ronde" class="liste-types-ronde">
+                    <!-- Le tableau sera injecté ici dynamiquement -->
+                </div>
+            </div>
+            
+            <!-- Popup pour ajouter un type de ronde -->
+            <div id="popup-add-type" class="popup">
+                <div class="popup-content">
+                    <div class="popup-header">
+                        <h3>Ajouter un nouveau type de ronde</h3>
+                        <button class="close-popup">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="popup-body">
+                    <form id="ajout-type-ronde-form">
+                        <div class="form-group">
+                                <label for="type-ronde-name">Nom du type de ronde :</label>
+                                <input type="text" id="type-ronde-name" name="type-ronde-name" required autocomplete="off" tabindex="1">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="type-ronde-description">Description :</label>
+                                <input type="text" id="type-ronde-description" name="type-ronde-description" placeholder="Description (facultatif)" autocomplete="off" tabindex="2">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="type-ronde-file">Fichier Excel :</label>
+                                <div class="file-input-wrapper">
+                                    <input type="file" id="type-ronde-file" name="type-ronde-file" accept=".xlsx, .xls" required>
+                                    <span class="file-name">Aucun fichier sélectionné</span>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="type-ronde-logo">Logo du type de ronde :</label>
+                                <div class="file-input-wrapper">
+                                    <input type="file" id="type-ronde-logo" name="type-ronde-logo" accept="image/*">
+                                    <span class="logo-name">Aucune image sélectionnée</span>
+                                </div>
+                            </div>
+
+                            <div id="type-ronde-error" class="error-message" style="display:none;color:#dc2626;margin-bottom:8px;"></div>
+
+                            <div class="form-actions">
+                                <button type="button" class="btn-cancel">Annuler</button>
+                                <button type="submit" class="btn-submit">Ajouter</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+        <!-- Popup de confirmation pour suppression multiple -->
+        <div id="popup-confirm-delete" class="popup">
+            <div class="popup-content">
+                <div class="popup-header">
+                    <h3>Confirmer la suppression</h3>
+                    <button class="close-popup-confirm">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="popup-body">
+                    <div class="confirm-message">
+                        <i class="fas fa-exclamation-triangle warning-icon"></i>
+                        <p>Êtes-vous sûr de vouloir supprimer <span id="delete-count">0</span> type(s) de ronde sélectionné(s) ?</p>
+                        <p class="warning-text">Cette action est irréversible.</p>
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn-cancel" id="btn-cancel-delete">Annuler</button>
+                        <button type="button" class="btn-delete-confirm" id="btn-confirm-delete">Supprimer</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/gestion_type_de_ronde.js"></script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+</html>

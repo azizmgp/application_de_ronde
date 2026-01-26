@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application de Ronde</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../assets/fontawesome/css/v4-shims.min.css">
+    <!-- Vérifie que ces fichiers existent bien dans le dossier ../styles/ -->
+    <link rel="stylesheet" href="../styles/components.css">
+    <link rel="stylesheet" href="../styles/page_accueil.css">
+
+    <style>
+        /* Début du style de la barre verte */
+        .top-green-bar {
+            width: 100%;
+            background: #4caf50;
+            color: #fff;
+            box-shadow: 0 2px 6px #0001;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 0 32px;
+            height: 54px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 100;
+        }
+
+        .top-green-bar .profile-img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #fff3;
+            object-fit: cover;
+            margin-right: 10px;
+        }
+
+        .top-green-bar .user-info {
+            font-size: 1.13rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .top-green-bar .user-sep {
+            margin: 0 10px;
+            font-size: 1.2rem;
+            opacity: 0.7;
+            font-weight: 700;
+        }
+
+        .top-green-bar .user-role {
+            font-size: 1.08rem;
+            font-weight: 500;
+            opacity: .95;
+            text-transform: capitalize;
+        }
+
+        @media (max-width: 600px) {
+            .top-green-bar {
+                padding: 0 8px;
+                height: 44px;
+            }
+
+            .top-green-bar .profile-img {
+                width: 26px;
+                height: 26px;
+            }
+
+            .top-green-bar .user-info,
+            .top-green-bar .user-role {
+                font-size: 1rem;
+            }
+
+            .top-green-bar .user-sep {
+                margin: 0 5px;
+                font-size: 1rem;
+            }
+        }
+
+        /* Décale le contenu principal sous la barre verte */
+        .container {
+            margin-top: 54px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                margin-top: 44px;
+            }
+        }
+
+        /* Fin du style de la barre verte */
+
+        /* Styles Modal Reprise de Ronde */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.95);
+            width: 90%;
+            max-width: 500px;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            transform: scale(0.9);
+            animation: modalPop 0.3s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes modalPop {
+            to {
+                transform: scale(1);
+            }
+        }
+
+        .modal-icon {
+            font-size: 50px;
+            color: #4caf50;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .modal-text {
+            color: #666;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn-resume {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .btn-resume:hover {
+            background: #43a047;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-restart {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .btn-restart:hover {
+            background: #d32f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(244, 67, 54, 0.3);
+        }
+
+        .ronde-info-box {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: left;
+            border-left: 4px solid #4caf50;
+        }
+
+        .ronde-info-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .ronde-info-label {
+            font-weight: 600;
+            color: #444;
+        }
+    </style>
+</head>
+
+<body class="page-accueil">
+    <!-- Barre de navigation -->
+    <div class="top-green-bar">
+        <div class="profile-section">
+            <img src="../assets/logo_mgp.png" alt="Logo" class="profile-img">
+            <span id="user-info" class="user-info"></span>
+            <span class="user-sep">|</span>
+            <span id="user-role" class="user-role"></span>
+        </div>
+        <button id="btn-logout" class="btn-logout">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Déconnexion</span>
+        </button>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Application de rondes</h1>
+            <p class="subtitle">Digitaliser et simplifier vos rondes de surveillance, de maintenance et de pré-démarrage
+            </p>
+            <div class="logo-container">
+                <img src="../assets/logo_mgp.png" alt="Logo Application">
+            </div>
+        </header>
+
+        <main>
+            <div class="grid-container" id="main-menu-cards">
+                <div class="card" onclick="navigateToPage('nouvelle-ronde.html')">
+                    <i class="fas fa-play"></i>
+                    <h3>Nouvelle Ronde</h3>
+                    <p>Démarrer une nouvelle ronde de vérification</p>
+                </div>
+
+                <div class="card" onclick="navigateToPage('historique.html')">
+                    <i class="fas fa-history"></i>
+                    <h3>Historique</h3>
+                    <p>Consulter l'historique des rondes effectuées</p>
+                </div>
+
+                <div class="card" onclick="navigateToPage('rapports.html')">
+                    <i class="fas fa-file-alt"></i>
+                    <h3>Rapports</h3>
+                    <p>Consulter tous les rapports des rondes terminées</p>
+                </div>
+
+                <div class="card" onclick="navigateToPage('synchronisation.html')">
+                    <i class="fas fa-sync-alt"></i>
+                    <h3>Synchronisation</h3>
+                    <p>Suivre l'historique des synchronisations</p>
+                    <div id="sync-badge" class="badge"
+                        style="display:none; position:absolute; top:10px; right:10px; background:#ff9800; color:white; padding:2px 8px; border-radius:10px; font-size:0.7rem; font-weight:bold;">
+                        0</div>
+                </div>
+
+                <div class="card admin-only" id="gestion-type-ronde-card"
+                    onclick="navigateToPage('gestion_type_de_ronde.html')" style="display:none;">
+                    <i class="fas fa-cog"></i>
+                    <h3>Types de ronde</h3>
+                    <p>Créer et gérer les différents types de rondes</p>
+                </div>
+
+                <div class="card admin-only" id="gestion-users-card"
+                    onclick="navigateToPage('gestion_utilisateurs.html')" style="display:none;">
+                    <i class="fas fa-users-cog"></i>
+                    <h3>Utilisateurs</h3>
+                    <p>Gérer les comptes utilisateurs</p>
+                </div>
+
+                <div class="card admin-only" id="gestion-emails-card" onclick="navigateToPage('gestion_emails.html')"
+                    style="display:none;">
+                    <i class="fas fa-envelope"></i>
+                    <h3>Gestion de l'envoi des rapports</h3>
+                    <p>Configuration et envoi automatique des rapports par email</p>
+                </div>
+
+                <div class="card" id="email-queue-card" onclick="navigateToPage('file_attente_emails.html')">
+                    <i class="fas fa-mail-bulk"></i>
+                    <h3>File d'attente Emails</h3>
+                    <p>Voir et envoyer les rapports en attente</p>
+                </div>
+
+                <div class="card admin-only" id="monitoring-card" onclick="openMonitoring()" style="display:none;">
+                    <i class="fas fa-chart-line"></i>
+                    <h3>Monitoring Système</h3>
+                    <p>Surveiller les performances et la santé de l'application</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Reprise de Ronde - DÉSACTIVÉ -->
+
+    <script src="../js/components.js"></script>
+
+    <script src="../js/page_accueil.js"></script>
+    <script>
+        function navigateToPage(page) {
+            try {
+                window.electron.invoke('navigate', page).catch(console.error);
+            } catch (error) {
+                console.error('Erreur de navigation:', error);
+            }
+        }
+
+        function openMonitoring() {
+            try {
+                window.electron.invoke('open-monitoring').catch(console.error);
+            } catch (error) {
+                console.error('Erreur ouverture monitoring:', error);
+            }
+        }
+
+        // Affichage du nom/prénom/role dans la barre verte
+        function formatUserDisplay(prenom, nom) {
+            const prenomMaj = prenom ? prenom.charAt(0).toUpperCase() + prenom.slice(1).toLowerCase() : '';
+            const nomMaj = nom ? nom.toUpperCase() : '';
+            return `${prenomMaj} ${nomMaj}`.trim();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const userInfo = document.getElementById('user-info');
+            const userRole = document.getElementById('user-role');
+
+            if (user && user.nom && user.prenom) {
+                userInfo.textContent = formatUserDisplay(user.prenom, user.nom);
+                // Afficher "Opérateur" au lieu de "user", garder "admin" tel quel
+                if (user.role) {
+                    userRole.textContent = user.role.toLowerCase() === 'user' ? 'Opérateur' : user.role;
+                } else {
+                    userRole.textContent = '';
+                }
+            }
+
+            // Affichage des cartes admin
+            const gestionCard = document.getElementById('gestion-type-ronde-card');
+            const gestionUsersCard = document.getElementById('gestion-users-card');
+            const gestionEmailsCard = document.getElementById('gestion-emails-card');
+            const monitoringCard = document.getElementById('monitoring-card');
+
+            if (user && user.role && user.role.toLowerCase() === 'admin') {
+                if (gestionCard) gestionCard.style.display = '';
+                if (gestionUsersCard) gestionUsersCard.style.display = '';
+                if (gestionEmailsCard) gestionEmailsCard.style.display = '';
+                if (monitoringCard) monitoringCard.style.display = '';
+            }
+
+            // Gestion du badge de synchronisation
+            async function updateSyncBadge() {
+                try {
+                    const status = await window.electron.invoke('get-offline-status');
+                    const badge = document.getElementById('sync-badge');
+                    if (status && status.success && status.pending && status.pending.total > 0) {
+                        badge.textContent = status.pending.total;
+                        badge.style.display = 'block';
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                } catch (e) {
+                    console.warn('Erreur updateSyncBadge:', e);
+                }
+            }
+
+            updateSyncBadge();
+            setInterval(updateSyncBadge, 10000); // Toutes les 10 secondes
+        });
+
+        // Déconnexion
+        document.getElementById('btn-logout').onclick = function () {
+            localStorage.removeItem('user');
+            window.electron.invoke('navigate', 'login.html').catch(() => { window.location = 'login.html'; });
+        };
+    </script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des utilisateurs</title>
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/components.css">
+    <link rel="stylesheet" href="../styles/gestion_utilisateurs.css">
+    <style>
+        /* Styles simples pour les champs mot de passe */
+        .password-note {
+            font-size: .72rem;
+            color: #5c646c;
+            margin: .25rem 0 .6rem;
+        }
+
+        .password-inline-error {
+            font-size: .75rem;
+            margin-top: .3rem;
+            color: #c62828;
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Barre de navigation -->
+    <div class="top-nav">
+        <button class="nav-btn" id="btn-retour" title="Retour">
+            <i class="fas fa-arrow-left"></i>
+            <span>Retour</span>
+        </button>
+        <h1 class="nav-title">
+            <i class="fas fa-users"></i>
+            Gestion des utilisateurs
+        </h1>
+        <button class="nav-btn" id="btn-accueil" title="Accueil">
+            <i class="fas fa-home"></i>
+            <span>Accueil</span>
+        </button>
+    </div>
+
+    <!-- Conteneur principal -->
+    <div class="container">
+        <!-- Section de recherche -->
+        <div class="search-section">
+            <div class="search-container">
+                <div class="search-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="search-input" placeholder="Rechercher un utilisateur..." />
+                </div>
+            </div>
+        </div>
+
+        <!-- Section des actions -->
+        <div class="card-container">
+            <div class="card-header-actions">
+                <h2>Liste des utilisateurs</h2>
+                <div class="header-actions">
+                    <!-- Actions groupées (apparaissent lors de la sélection) -->
+                    <div class="bulk-actions" id="bulk-actions" style="display: none;">
+                        <span class="selection-count" id="selection-count">0 sélectionné(s)</span>
+                        <button class="btn-delete-bulk" id="btn-delete-bulk"
+                            title="Supprimer les éléments sélectionnés">
+                            <i class="fas fa-trash"></i>
+                            Supprimer
+                        </button>
+                    </div>
+
+                    <!-- Bouton de tri -->
+                    <button class="btn-sort" id="btn-sort" title="Trier par date">
+                        <i class="fas fa-sort"></i>
+                        Plus récent
+                    </button>
+
+                    <!-- Bouton d'ajout -->
+                    <button class="btn-add" id="btn-ajouter-utilisateur" title="Ajouter un utilisateur">
+                        <i class="fas fa-user-plus"></i>
+                        Ajouter
+                    </button>
+                </div>
+            </div>
+
+            <!-- Liste des utilisateurs -->
+            <div class="liste-utilisateurs" id="liste-utilisateurs">
+                <!-- Le contenu sera généré dynamiquement -->
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination-container" id="pagination-container" style="display: none;">
+                <div class="pagination-info" id="pagination-info">
+                    Affichage de 1 à 10 sur 0 résultats
+                </div>
+                <div class="pagination-controls">
+                    <button id="btn-prev" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <span id="pagination-pages"></span>
+                    <button id="btn-next" disabled>
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal popup pour ajout/modification utilisateur -->
+    <div class="modal-bg" id="modal-user-bg">
+        <form class="modal" id="modal-user-form">
+            <button type="button" class="close-modal" id="close-modal-user" title="Fermer"><i
+                    class="fas fa-times"></i></button>
+            <h3 id="modal-user-title">Ajouter un utilisateur</h3>
+            <input type="hidden" id="user-id">
+            <div class="field-row">
+                <div class="field">
+                    <label for="user-nom">Nom</label>
+                    <input type="text" id="user-nom" required>
+                </div>
+                <div class="field">
+                    <label for="user-prenom">Prénom</label>
+                    <input type="text" id="user-prenom" required>
+                </div>
+            </div>
+            <div class="field">
+                <label for="user-email">Email</label>
+                <input type="email" id="user-email" required>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="user-role">Rôle</label>
+                    <select id="user-role" required>
+                        <option value="user">Utilisateur</option>
+                        <option value="admin">Administrateur</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="user-actif">Actif</label>
+                    <select id="user-actif" required>
+                        <option value="true">Oui</option>
+                        <option value="false">Non</option>
+                    </select>
+                </div>
+            </div>
+            <label for="user-types" style="margin-bottom:0.2rem;">Types de ronde</label>
+            <div class="types-row">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <input type="checkbox" id="user-types-all" checked
+                        style="width:20px;height:20px;accent-color:#2196f3;">
+                    <label for="user-types-all">Accès à tous les types de ronde</label>
+                </div>
+                <button type="button" id="btn-choisir-types" class="choose-types-btn"
+                    title="Choisir les types de ronde">
+                    <i class="fas fa-list-check"></i>
+                    <span>Choisir...</span>
+                </button>
+            </div>
+            <input type="hidden" id="user-types" value="*">
+            <!-- Mot de passe simplifié -->
+            <div id="password-simple-wrapper" style="display:none;">
+                <label for="user-password" id="label-password-main">Mot de passe</label>
+                <input type="password" id="user-password" autocomplete="new-password" placeholder="Mot de passe">
+                <div class="password-note" id="password-note-add" style="display:none;">Obligatoire pour la création.
+                </div>
+                <div class="password-note" id="password-note-edit" style="display:none;">Laisser vide si vous ne changez
+                    pas le mot de passe.</div>
+                <label for="user-password-confirm" style="margin-top:.55rem;">Confirmer</label>
+                <input type="password" id="user-password-confirm" autocomplete="new-password"
+                    placeholder="Confirmer le mot de passe">
+                <div id="password-inline-error" class="password-inline-error" aria-live="polite" style="display:none;">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="cancel-modal-user">Annuler</button>
+                <button type="submit" class="btn-save" id="save-modal-user">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Popup de sélection des types de ronde -->
+    <div class="modal-bg" id="modal-types-bg">
+        <div class="modal">
+            <button type="button" class="close-modal" id="close-modal-types" title="Fermer"><i
+                    class="fas fa-times"></i></button>
+            <h3>Choisir les types de ronde</h3>
+            <div id="liste-types-checkboxes">
+                <!-- Liste des types de ronde à cocher -->
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="cancel-modal-types">Annuler</button>
+                <button type="button" class="btn-save" id="save-modal-types">Valider</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup de confirmation de suppression -->
+    <div class="popup" id="confirm-popup">
+        <div class="popup-content">
+            <div class="popup-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Confirmation</h3>
+                <button class="close-popup" id="close-confirm-popup">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="popup-body">
+                <div class="confirm-message">
+                    <div class="warning-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <p>Êtes-vous sûr de vouloir supprimer cet utilisateur ?</p>
+                    <p class="warning-text">Cette action est irréversible.</p>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn-cancel" id="cancel-delete">Annuler</button>
+                <button class="btn-delete-confirm" id="confirm-delete">
+                    <i class="fas fa-trash"></i>
+                    Supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sandbox: wrapper IPC
+        const invoke = (ch, ...args) => (window.electron && window.electron.invoke) ? window.electron.invoke(ch, ...args) : Promise.reject(new Error('IPC indisponible'));
+
+        // Variables globales
+        let allUsers = [];
+        let filteredUsers = [];
+        let currentPage = 1;
+        let itemsPerPage = 10;
+        let sortOrder = 'desc'; // 'asc' ou 'desc'
+        let isOfflineMode = false;
+
+        // Vérifier le mode offline
+        function checkOfflineMode() {
+            const appMode = localStorage.getItem('app_mode') || 'online';
+            isOfflineMode = appMode === 'offline';
+            
+            if (isOfflineMode) {
+                console.warn('⚠️ [GESTION UTILISATEURS] Mode offline détecté - Fonctionnalités désactivées');
+                showOfflineWarning();
+                disableUserManagementActions();
+            }
+        }
+
+        // Afficher un avertissement en mode offline
+        function showOfflineWarning() {
+            const container = document.querySelector('.container');
+            const warning = document.createElement('div');
+            warning.id = 'offline-warning';
+            warning.style.cssText = `
+                background: #ff9800;
+                color: white;
+                padding: 15px 20px;
+                margin: 20px 0;
+                border-radius: 8px;
+                display: flex;
+                align-items: center;
+                gap: 15px;
+                font-size: 0.95rem;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            `;
+            warning.innerHTML = `
+                <i class="fas fa-exclamation-triangle" style="font-size: 1.5rem;"></i>
+                <div>
+                    <strong>Mode hors ligne activé</strong><br>
+                    <small>La gestion des utilisateurs nécessite une connexion au serveur central. 
+                    Connectez-vous à Internet pour créer, modifier ou supprimer des utilisateurs.</small>
+                </div>
+            `;
+            container.insertBefore(warning, container.firstChild);
+        }
+
+        // Désactiver les actions de gestion en mode offline
+        function disableUserManagementActions() {
+            // Désactiver le bouton "Ajouter un utilisateur"
+            const btnAdd = document.getElementById('btn-add-user');
+            if (btnAdd) {
+                btnAdd.disabled = true;
+                btnAdd.style.opacity = '0.5';
+                btnAdd.style.cursor = 'not-allowed';
+                btnAdd.title = 'Fonctionnalité désactivée en mode hors ligne';
+            }
+
+            // Recharger la liste pour actualiser les boutons
+            renderUsers();
+        }
+
+        // Réactiver les actions en mode online
+        function enableUserManagementActions() {
+            // Supprimer l'avertissement
+            const warning = document.getElementById('offline-warning');
+            if (warning) warning.remove();
+
+            // Réactiver le bouton "Ajouter un utilisateur"
+            const btnAdd = document.getElementById('btn-add-user');
+            if (btnAdd) {
+                btnAdd.disabled = false;
+                btnAdd.style.opacity = '1';
+                btnAdd.style.cursor = 'pointer';
+                btnAdd.title = 'Ajouter un nouvel utilisateur';
+            }
+
+            // Recharger la liste pour actualiser les boutons
+            renderUsers();
+        }
+        let typesRondeDispo = [];
+        let typesRondeSelectionnes = ['*'];
+        let userToDelete = null;
+
+        // Navigation boutons
+        document.getElementById('btn-retour').onclick = () => window.history.back();
+        document.getElementById('btn-accueil').onclick = () => invoke('navigate', 'page_accueil.html');
+
+        // Fonction de chargement des utilisateurs
+        async function chargerListeUtilisateurs() {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const res = await invoke('get-users', user);
+            if (res.success && Array.isArray(res.users)) {
+                allUsers = res.users;
+                filteredUsers = [...allUsers];
+                applyFiltersAndSort();
+                renderUsers();
+            } else {
+                document.getElementById('liste-utilisateurs').innerHTML = "<div class='no-results'><i class='fas fa-exclamation-circle'></i><p>Aucun utilisateur trouvé.</p></div>";
+            }
+        }
+
+        // Fonction de filtrage et tri
+        function applyFiltersAndSort() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+
+            // Filtrage par recherche
+            filteredUsers = allUsers.filter(user =>
+                (user.nom && user.nom.toLowerCase().includes(searchTerm)) ||
+                (user.prenom && user.prenom.toLowerCase().includes(searchTerm)) ||
+                (user.email && user.email.toLowerCase().includes(searchTerm)) ||
+                (user.role && user.role.toLowerCase().includes(searchTerm))
+            );
+
+            // Tri par date de création (si disponible) ou par nom
+            filteredUsers.sort((a, b) => {
+                let comparison = 0;
+                if (a.nom && b.nom) {
+                    comparison = a.nom.localeCompare(b.nom);
+                }
+                return sortOrder === 'asc' ? comparison : -comparison;
+            });
+
+            currentPage = 1;
+        }
+
+        // Fonction de rendu des utilisateurs
+        function renderUsers() {
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const usersToShow = filteredUsers.slice(startIndex, endIndex);
+
+            if (filteredUsers.length === 0) {
+                document.getElementById('liste-utilisateurs').innerHTML = "<div class='no-results'><i class='fas fa-search'></i><p>Aucun utilisateur trouvé.</p></div>";
+                document.getElementById('pagination-container').style.display = 'none';
+                return;
+            }
+
+            let html = `<table class="utilisateurs-table">
+                <thead>
+                    <tr>
+                        <th class="checkbox-cell">
+                            <input type="checkbox" class="select-all-checkbox" id="select-all">
+                        </th>
+                        <th>Nom</th>
+                        <th>Prénom</th>
+                        <th>Email</th>
+                        <th>Rôle</th>
+                        <th>Actif</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+            for (const user of usersToShow) {
+                html += `<tr data-id="${user.id}">
+                    <td class="checkbox-cell">
+                        <input type="checkbox" class="row-checkbox" value="${user.id}">
+                    </td>
+                    <td>${user.nom || ''}</td>
+                    <td>${user.prenom || ''}</td>
+                    <td>${user.email || ''}</td>
+                    <td>${user.role || ''}</td>
+                    <td>${user.actif ? 'Oui' : 'Non'}</td>
+                    <td class="user-actions">
+                        <button class="btn-action btn-edit" title="${isOfflineMode ? 'Fonctionnalité désactivée en mode hors ligne' : 'Modifier'}" data-id="${user.id}" ${isOfflineMode ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-action btn-delete" title="${isOfflineMode ? 'Fonctionnalité désactivée en mode hors ligne' : 'Supprimer'}" data-id="${user.id}" ${isOfflineMode ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}>
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }
+
+            html += `</tbody></table>`;
+            document.getElementById('liste-utilisateurs').innerHTML = html;
+
+            // Bind events
+            bindTableEvents();
+            updatePagination();
+        }
+
+        // Bind des événements du tableau
+        function bindTableEvents() {
+            // Checkbox "Sélectionner tout"
+            const selectAllCheckbox = document.getElementById('select-all');
+            selectAllCheckbox.onchange = function () {
+                const checkboxes = document.querySelectorAll('.row-checkbox');
+                checkboxes.forEach(cb => cb.checked = this.checked);
+                updateBulkActions();
+            };
+
+            // Checkboxes individuelles
+            document.querySelectorAll('.row-checkbox').forEach(checkbox => {
+                checkbox.onchange = updateBulkActions;
+            });
+
+            // Boutons d'édition
+            document.querySelectorAll('.btn-edit').forEach(btn => {
+                btn.onclick = () => {
+                    const user = allUsers.find(u => u.id == btn.dataset.id);
+                    ouvrirPopupUtilisateur('edit', user);
+                };
+            });
+
+            // Boutons de suppression
+            document.querySelectorAll('.btn-delete').forEach(btn => {
+                btn.onclick = () => {
+                    userToDelete = btn.dataset.id;
+                    document.getElementById('confirm-popup').classList.add('active');
+                };
+            });
+        }
+
+        // Mise à jour des actions groupées
+        function updateBulkActions() {
+            const checkboxes = document.querySelectorAll('.row-checkbox:checked');
+            const bulkActions = document.getElementById('bulk-actions');
+            const selectionCount = document.getElementById('selection-count');
+
+            if (checkboxes.length > 0) {
+                bulkActions.style.display = 'flex';
+                selectionCount.textContent = `${checkboxes.length} sélectionné(s)`;
+            } else {
+                bulkActions.style.display = 'none';
+            }
+        }
+
+        // Mise à jour de la pagination
+        function updatePagination() {
+            const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
+            const paginationContainer = document.getElementById('pagination-container');
+            const paginationInfo = document.getElementById('pagination-info');
+            const btnPrev = document.getElementById('btn-prev');
+            const btnNext = document.getElementById('btn-next');
+            const paginationPages = document.getElementById('pagination-pages');
+
+            if (totalPages <= 1) {
+                paginationContainer.style.display = 'none';
+                return;
+            }
+
+            paginationContainer.style.display = 'flex';
+            const startItem = (currentPage - 1) * itemsPerPage + 1;
+            const endItem = Math.min(currentPage * itemsPerPage, filteredUsers.length);
+            paginationInfo.textContent = `Affichage de ${startItem} à ${endItem} sur ${filteredUsers.length} résultats`;
+
+            btnPrev.disabled = currentPage === 1;
+            btnNext.disabled = currentPage === totalPages;
+
+            // Génération des numéros de page
+            let pagesHtml = '';
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                pagesHtml += `<button class="page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+            }
+
+            paginationPages.innerHTML = pagesHtml;
+
+            // Bind des événements de pagination
+            document.querySelectorAll('.page-btn').forEach(btn => {
+                btn.onclick = () => {
+                    currentPage = parseInt(btn.dataset.page);
+                    renderUsers();
+                };
+            });
+        }
+
+        // Événements de recherche et tri
+        document.getElementById('search-input').oninput = function () {
+            applyFiltersAndSort();
+            renderUsers();
+        };
+
+        document.getElementById('btn-sort').onclick = function () {
+            sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+            this.innerHTML = sortOrder === 'asc' ?
+                '<i class="fas fa-sort-up"></i> Plus ancien' :
+                '<i class="fas fa-sort-down"></i> Plus récent';
+            this.classList.toggle('asc', sortOrder === 'asc');
+            applyFiltersAndSort();
+            renderUsers();
+        };
+
+        // Événements de pagination
+        document.getElementById('btn-prev').onclick = function () {
+            if (currentPage > 1) {
+                currentPage--;
+                renderUsers();
+            }
+        };
+
+        document.getElementById('btn-next').onclick = function () {
+            const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderUsers();
+            }
+        };
+
+        // Actions groupées
+        document.getElementById('btn-delete-bulk').onclick = function () {
+            const selectedIds = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => cb.value);
+            if (selectedIds.length > 0 && confirm(`Supprimer ${selectedIds.length} utilisateur(s) ?`)) {
+                // Logique de suppression groupée
+                console.log('Suppression groupée:', selectedIds);
+            }
+        };
+
+        // Popup de confirmation
+        document.getElementById('close-confirm-popup').onclick = function () {
+            document.getElementById('confirm-popup').classList.remove('active');
+            userToDelete = null;
+        };
+
+        document.getElementById('cancel-delete').onclick = function () {
+            document.getElementById('confirm-popup').classList.remove('active');
+            userToDelete = null;
+        };
+
+        document.getElementById('confirm-delete').onclick = async function () {
+            if (userToDelete) {
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                const res = await invoke('delete-user', user, userToDelete);
+                if (res.success) {
+                    document.getElementById('confirm-popup').classList.remove('active');
+                    userToDelete = null;
+                    chargerListeUtilisateurs();
+                } else {
+                    alert(res.error || "Erreur lors de la suppression.");
+                }
+            }
+        };
+
+        // Fermeture du popup en cliquant à l'extérieur
+        document.getElementById('confirm-popup').onclick = function (e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+                userToDelete = null;
+            }
+        };
+
+        // Fonctions pour les types de ronde (gardées de l'ancien code)
+        async function chargerTypesDeRondePourPopup() {
+            const res = await invoke('get-ronde-types-full');
+            if (res.success && Array.isArray(res.types)) {
+                typesRondeDispo = res.types.filter(type => type.actif !== false);
+            } else {
+                typesRondeDispo = [];
+            }
+        }
+
+        function ouvrirPopupTypesRonde() {
+            document.getElementById('modal-types-bg').classList.add('active');
+            let html = '';
+
+            if (typesRondeDispo && typesRondeDispo.length > 0) {
+                const typesActifs = typesRondeDispo
+                    .filter(t => t.actif !== false)
+                    .sort((a, b) => (a.nom || '').localeCompare(b.nom || ''));
+
+                for (const t of typesActifs) {
+                    html += `<div class="type-ronde-checkbox-row" onclick="event.target.tagName!=='INPUT' && this.querySelector('input').click()">
+                        <input type="checkbox" class="type-checkbox" id="type-ronde-${t.id}" value="${t.id}">
+                        <span class="type-ronde-checkbox-label">${t.nom ? t.nom : '(sans nom)'}</span>
+                    </div>`;
+                }
+            }
+
+            if (html === '') {
+                html = `<div class="no-types">
+                    <i class="fas fa-info-circle" style="font-size: 24px; margin-bottom: 10px; color: #90caf9;"></i>
+                    <p>Aucun type de ronde disponible</p>
+                </div>`;
+            }
+
+            document.getElementById('liste-types-checkboxes').innerHTML = html;
+            ajusterHauteurListeTypes();
+
+            if (Array.isArray(typesRondeSelectionnes) && typesRondeSelectionnes[0] === '*') {
+                document.querySelectorAll('.type-checkbox').forEach(cb => cb.checked = true);
+            } else if (Array.isArray(typesRondeSelectionnes)) {
+                for (const id of typesRondeSelectionnes) {
+                    const cb = document.getElementById('type-ronde-' + String(id));
+                    if (cb) cb.checked = true;
+                }
+
+                const allCheckboxes = document.querySelectorAll('.type-checkbox');
+                const allChecked = Array.from(allCheckboxes).every(cb => cb.checked);
+
+                if (allChecked && allCheckboxes.length > 0) {
+                    document.getElementById('user-types-all').checked = true;
+                } else {
+                    document.getElementById('user-types-all').checked = false;
+                }
+            }
+
+            document.querySelectorAll('.type-checkbox').forEach(cb => {
+                cb.onchange = function () {
+                    const allCheckboxes = Array.from(document.querySelectorAll('.type-checkbox'));
+                    if (allCheckboxes.length > 0) {
+                        const allChecked = allCheckboxes.every(x => x.checked);
+                        document.getElementById('user-types-all').checked = allChecked;
+                    }
+                };
+            });
+
+            ajusterHauteurListeTypes();
+        }
+
+        function ajusterHauteurListeTypes() {
+            const container = document.getElementById('liste-types-checkboxes');
+            const items = container.querySelectorAll('.type-ronde-checkbox-row');
+            const noTypes = container.querySelector('.no-types');
+
+            if (noTypes) {
+                container.style.height = 'auto';
+                container.style.overflowY = 'hidden';
+                return;
+            }
+
+            if (items.length <= 5) {
+                const hauteurTotale = items.length * 44 + (items.length - 1) * 5 + 10;
+                container.style.height = hauteurTotale + 'px';
+                container.style.overflowY = 'hidden';
+            } else {
+                container.style.height = '260px';
+                container.style.overflowY = 'auto';
+            }
+        }
+
+        function fermerPopupTypesRonde() {
+            document.getElementById('modal-types-bg').classList.remove('active');
+        }
+
+        // Événements pour les types de ronde
+        document.getElementById('user-types-all').onchange = function () {
+            if (this.checked) {
+                typesRondeSelectionnes = ['*'];
+                document.getElementById('user-types').value = '*';
+                if (document.getElementById('modal-types-bg').classList.contains('active')) {
+                    document.querySelectorAll('.type-checkbox').forEach(cb => cb.checked = true);
+                }
+            } else {
+                typesRondeSelectionnes = [];
+                document.getElementById('user-types').value = '';
+                if (document.getElementById('modal-types-bg').classList.contains('active')) {
+                    document.querySelectorAll('.type-checkbox').forEach(cb => cb.checked = false);
+                }
+            }
+        };
+
+        document.getElementById('btn-choisir-types').onclick = async function () {
+            await chargerTypesDeRondePourPopup();
+            ouvrirPopupTypesRonde();
+        };
+
+        document.getElementById('close-modal-types').onclick = fermerPopupTypesRonde;
+        document.getElementById('cancel-modal-types').onclick = fermerPopupTypesRonde;
+        document.getElementById('modal-types-bg').onclick = (e) => { if (e.target === e.currentTarget) fermerPopupTypesRonde(); };
+
+        document.getElementById('save-modal-types').onclick = function () {
+            const checked = Array.from(document.querySelectorAll('.type-checkbox:checked')).map(cb => parseInt(cb.value));
+            const allCheckboxes = Array.from(document.querySelectorAll('.type-checkbox'));
+
+            if (checked.length === 0) {
+                document.getElementById('user-types-all').checked = false;
+                typesRondeSelectionnes = [];
+                document.getElementById('user-types').value = '';
+            } else if (checked.length === allCheckboxes.length && allCheckboxes.length > 0) {
+                document.getElementById('user-types-all').checked = true;
+                typesRondeSelectionnes = ['*'];
+                document.getElementById('user-types').value = '*';
+            } else {
+                document.getElementById('user-types-all').checked = false;
+                typesRondeSelectionnes = checked;
+                document.getElementById('user-types').value = checked.join(',');
+            }
+            fermerPopupTypesRonde();
+        };
+
+        // --- Mot de passe simple (validation minimale) ---
+        function resetPasswordSimpleUI(mode) {
+            const wrap = document.getElementById('password-simple-wrapper');
+            const noteAdd = document.getElementById('password-note-add');
+            const noteEdit = document.getElementById('password-note-edit');
+            const err = document.getElementById('password-inline-error');
+            if (!wrap) return;
+            wrap.style.display = 'block';
+            document.getElementById('user-password').value = '';
+            document.getElementById('user-password-confirm').value = '';
+            if (err) { err.style.display = 'none'; err.textContent = ''; }
+            if (mode === 'edit') {
+                noteAdd.style.display = 'none';
+                noteEdit.style.display = 'block';
+            } else {
+                noteAdd.style.display = 'block';
+                noteEdit.style.display = 'none';
+            }
+        }
+
+        // Popup utilisateur
+        function ouvrirPopupUtilisateur(mode, user = null) {
+            document.getElementById('modal-user-bg').classList.add('active');
+            document.getElementById('modal-user-title').textContent = mode === 'edit' ? "Modifier l'utilisateur" : "Ajouter un utilisateur";
+            document.getElementById('user-id').value = user ? user.id : '';
+            document.getElementById('user-nom').value = user ? user.nom : '';
+            document.getElementById('user-prenom').value = user ? user.prenom : '';
+            document.getElementById('user-email').value = user ? user.email : '';
+            document.getElementById('user-role').value = user ? user.role : 'user';
+            document.getElementById('user-actif').value = user && user.actif === false ? 'false' : 'true';
+            if (user && Array.isArray(user.ronde_types) && user.ronde_types.length === 1 && user.ronde_types[0] === '*') {
+                document.getElementById('user-types-all').checked = true;
+                typesRondeSelectionnes = ['*'];
+                document.getElementById('user-types').value = '*';
+            } else if (user && Array.isArray(user.ronde_types)) {
+                document.getElementById('user-types-all').checked = false;
+                typesRondeSelectionnes = user.ronde_types.map(x => typeof x === 'number' ? x : parseInt(x));
+                document.getElementById('user-types').value = typesRondeSelectionnes.join(',');
+            } else {
+                document.getElementById('user-types-all').checked = true;
+                typesRondeSelectionnes = ['*'];
+                document.getElementById('user-types').value = '*';
+            }
+            resetPasswordSimpleUI(mode);
+        }
+
+        function fermerPopupUtilisateur() {
+            document.getElementById('modal-user-bg').classList.remove('active');
+        }
+
+        document.getElementById('btn-ajouter-utilisateur').onclick = () => ouvrirPopupUtilisateur('add');
+        document.getElementById('close-modal-user').onclick = fermerPopupUtilisateur;
+        document.getElementById('cancel-modal-user').onclick = fermerPopupUtilisateur;
+        document.getElementById('modal-user-bg').onclick = (e) => { if (e.target === e.currentTarget) fermerPopupUtilisateur(); };
+
+        // Soumission du formulaire utilisateur
+        document.getElementById('modal-user-form').onsubmit = async function (e) {
+            e.preventDefault();
+            
+            // Bloquer la soumission en mode offline
+            if (isOfflineMode) {
+                alert('⚠️ Impossible de gérer les utilisateurs en mode hors ligne.\n\nLa gestion des utilisateurs nécessite une connexion au serveur central.');
+                return false;
+            }
+            
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const id = document.getElementById('user-id').value;
+            const nom = document.getElementById('user-nom').value.trim();
+            const prenom = document.getElementById('user-prenom').value.trim();
+            const email = document.getElementById('user-email').value.trim();
+            const role = document.getElementById('user-role').value;
+            const actif = document.getElementById('user-actif').value === 'true';
+            const ronde_types = document.getElementById('user-types').value.trim() === '*' ? ['*'] :
+                document.getElementById('user-types').value.split(',').map(x => parseInt(x.trim())).filter(x => !isNaN(x));
+            const pwd = document.getElementById('user-password').value.trim();
+            const pwd2 = document.getElementById('user-password-confirm').value.trim();
+            const err = document.getElementById('password-inline-error');
+            if (id) {
+                // édition
+                if (pwd || pwd2) {
+                    if (pwd.length < 4) { err.textContent = 'Le mot de passe doit contenir au moins 4 caractères.'; err.style.display = 'block'; return; }
+                    if (!pwd) { err.textContent = 'Mot de passe vide.'; err.style.display = 'block'; return; }
+                    if (pwd !== pwd2) { err.textContent = 'Les deux mots de passe ne correspondent pas.'; err.style.display = 'block'; return; }
+                }
+            } else {
+                // création
+                if (!pwd) { err.textContent = 'Mot de passe requis.'; err.style.display = 'block'; return; }
+                if (pwd.length < 4) { err.textContent = 'Le mot de passe doit contenir au moins 4 caractères.'; err.style.display = 'block'; return; }
+                if (pwd !== pwd2) { err.textContent = 'Les deux mots de passe ne correspondent pas.'; err.style.display = 'block'; return; }
+            }
+            err.style.display = 'none'; err.textContent = '';
+            const password = (id && !pwd) ? '' : pwd; // vide si non modifié
+
+            if (!nom || !prenom || !email || !role) {
+                alert("Tous les champs obligatoires doivent être remplis.");
+                return;
+            }
+
+            if (id) {
+                // Update (ajout du mot de passe uniquement si fourni)
+                const payload = { id, nom, prenom, email, role, actif, ronde_types };
+                if (password) payload.password_hash = password;
+                const res = await invoke('update-user', user, payload);
+                if (res.success) {
+                    fermerPopupUtilisateur();
+                    chargerListeUtilisateurs();
+                    const msg = password ? 'Mot de passe mis à jour' : 'Utilisateur mis à jour avec succès';
+                    showToast(msg, 'success');
+                } else {
+                    alert(res.error || "Erreur lors de la modification.");
+                }
+            } else {
+                // Add
+                const res = await invoke('add-user', user, { nom, prenom, email, password_hash: password, role, ronde_types });
+                if (res.success) {
+                    fermerPopupUtilisateur();
+                    chargerListeUtilisateurs();
+                    showToast('Utilisateur créé avec succès', 'success');
+                } else {
+                    alert(res.error || "Erreur lors de l'ajout.");
+                }
+            }
+        };
+
+        // Toast utilitaire
+        function showToast(message, type = 'info') {
+            const t = document.createElement('div');
+            t.className = `toast ${type === 'success' ? 'success' : type === 'error' ? 'error' : ''}`;
+            t.textContent = message;
+            document.body.appendChild(t);
+            // forcer reflow
+            void t.offsetWidth;
+            t.classList.add('show');
+            setTimeout(() => {
+                t.classList.remove('show');
+                setTimeout(() => t.remove(), 300);
+            }, 2200);
+        }
+
+        // Initialisation
+        window.addEventListener('DOMContentLoaded', async () => {
+            // Vérifier le mode offline
+            checkOfflineMode();
+            
+            await chargerListeUtilisateurs();
+            await chargerTypesDeRondePourPopup();
+            
+            console.log('✅ [GESTION UTILISATEURS] Page initialisée');
+        });
+
+        // Écouter les changements de mode (online/offline) en temps réel
+        window.addEventListener('app-mode-changed', function(event) {
+            console.log('🔔 [GESTION UTILISATEURS] Événement app-mode-changed reçu:', event.detail);
+            const { mode, isOnline } = event.detail;
+            
+            if (isOnline && mode === 'online') {
+                // Passage en mode online
+                isOfflineMode = false;
+                enableUserManagementActions();
+                console.log('✅ [GESTION UTILISATEURS] Mode online - Gestion activée');
+            } else {
+                // Passage en mode offline
+                isOfflineMode = true;
+                showOfflineWarning();
+                disableUserManagementActions();
+                console.log('⚠️ [GESTION UTILISATEURS] Mode offline - Gestion désactivée');
+            }
+        });
+        console.log('✅ [GESTION UTILISATEURS] Écouteur app-mode-changed installé');
+
+        // Ajuster la hauteur de la liste lors du redimensionnement de la fenêtre
+        window.addEventListener('resize', () => {
+            if (document.getElementById('modal-types-bg').classList.contains('active')) {
+                ajusterHauteurListeTypes();
+            }
+        });
+    </script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+
+</html>

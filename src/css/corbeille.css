@@ -1,0 +1,113 @@
+.corbeille-container {
+    padding: 20px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.corbeille-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.corbeille-header h1 {
+    color: #333;
+    font-size: 2em;
+    margin-bottom: 10px;
+}
+
+.corbeille-header p {
+    color: #666;
+}
+
+#empty-trash-message {
+    text-align: center;
+    padding: 20px;
+    background-color: #f5f5f5;
+    border-radius: 8px;
+    margin: 20px 0;
+    color: #666;
+}
+
+#corbeille-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    padding: 20px 0;
+}
+
+.rapport-card {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+    transition: transform 0.2s ease;
+}
+
+.rapport-card:hover {
+    transform: translateY(-2px);
+}
+
+.rapport-info {
+    margin-bottom: 15px;
+}
+
+.rapport-info h3 {
+    color: #333;
+    margin-bottom: 10px;
+}
+
+.rapport-info p {
+    color: #666;
+    margin: 5px 0;
+}
+
+.rapport-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.restore-btn, .delete-btn {
+    padding: 8px 15px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 0.2s ease;
+}
+
+.restore-btn {
+    background-color: #4CAF50;
+    color: white;
+}
+
+.restore-btn:hover {
+    background-color: #45a049;
+}
+
+.delete-btn {
+    background-color: #f44336;
+    color: white;
+}
+
+.delete-btn:hover {
+    background-color: #da190b;
+}
+
+.fas {
+    font-size: 14px;
+}
+
+@media (max-width: 768px) {
+    .rapport-card {
+        padding: 10px;
+    }
+
+    .restore-btn, .delete-btn {
+        width: 100%;
+        margin-bottom: 5px;
+        justify-content: center;
+    }
+} 

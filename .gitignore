@@ -1,0 +1,190 @@
+# Fichiers de configuration sensibles
+.env
+config.env
+*.env
+
+# Fichiers de base de données
+*.db
+*.sqlite
+
+# Logs
+*.log
+logs/
+
+# Dossiers de build
+dist/
+dist4/
+build/
+out/
+
+# Dossiers de dépendances
+node_modules/
+
+# Fichiers temporaires
+*.tmp
+*.temp
+temp/
+
+# Fichiers de cache
+.cache/
+cache/
+
+# Fichiers de sauvegarde
+*.bak
+*.backup
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+.deployment-date
+
+# Fichiers de données sensibles
+data/photos/
+data/exports_json/
+data/rapports/ 
+.env
+config.env
+*.env
+
+# Fichiers de base de données
+*.db
+*.sqlite
+
+# Logs
+*.log
+logs/
+
+# Dossiers de build
+dist/
+build/
+out/
+
+# Dossiers de dépendances
+node_modules/
+
+# Fichiers temporaires
+*.tmp
+*.temp
+temp/
+
+# Fichiers de cache
+.cache/
+cache/
+
+# Fichiers de sauvegarde
+*.bak
+*.backup
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+.deployment-date
+
+# Fichiers de données sensibles
+data/photos/
+data/exports_json/
+data/rapports/ 
+ 
+ 
+ 
+ 
+ 
+.env
+config.env
+*.env
+
+# Fichiers de base de données
+*.db
+*.sqlite
+
+# Logs
+*.log
+logs/
+
+# Dossiers de build
+dist/
+build/
+out/
+
+# Dossiers de dépendances
+node_modules/
+
+# Fichiers temporaires
+*.tmp
+*.temp
+temp/
+
+# Fichiers de cache
+.cache/
+cache/
+
+# Fichiers de sauvegarde
+*.bak
+*.backup
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+.deployment-date
+
+# Fichiers de données sensibles
+data/photos/
+data/exports_json/
+data/rapports/ 
+.env
+config.env
+*.env
+
+# Fichiers de base de données
+*.db
+*.sqlite
+
+# Logs
+*.log
+logs/
+
+# Dossiers de build
+dist/
+build/
+out/
+
+# Dossiers de dépendances
+node_modules/
+
+# Fichiers temporaires
+*.tmp
+*.temp
+temp/
+
+# Fichiers de cache
+.cache/
+cache/
+
+# Fichiers de sauvegarde
+*.bak
+*.backup
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+.deployment-date
+
+# Fichiers de données sensibles
+data/photos/
+data/exports_json/
+data/rapports/ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 

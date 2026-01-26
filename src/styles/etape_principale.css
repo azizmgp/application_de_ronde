@@ -1,0 +1,225 @@
+:root {
+    --primary-color: #2196F3;
+    --success-color: #4CAF50;
+    --text-color: #333;
+    --border-radius: 8px;
+    --shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    background-color: #f5f5f5;
+    color: var(--text-color);
+    display: flex;
+}
+
+/* Règle globale pour toutes les images */
+img {
+    object-fit: fill !important;
+}
+
+.container {
+    flex: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+header {
+    margin-bottom: 2rem;
+}
+
+h1 {
+    color: var(--text-color);
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+}
+
+.images-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 2rem;
+}
+
+.image-section {
+    background: white;
+    border-radius: var(--border-radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+}
+
+.image-section h2 {
+    color: var(--text-color);
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+}
+
+.image-wrapper {
+    width: 100%;
+    height: calc(100vh - 120px);
+    min-height: 400px;
+    max-height: 90vh;
+    overflow: hidden;
+    border-radius: var(--border-radius);
+    background-color: #f0f0f0;
+}
+
+.image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.start-verification {
+    display: flex;
+    justify-content: center;
+    margin-top: 2rem;
+}
+
+.start-btn {
+    padding: 12px 32px;
+    font-size: 1.1rem;
+    background-color: var(--success-color);
+    color: white;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.start-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+/* Barre de progression */
+.progress-sidebar {
+    width: 250px;
+    background: white;
+    padding: 20px;
+    box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+    height: 100vh;
+    position: fixed;
+    right: 0;
+    top: 0;
+    overflow-y: auto;
+}
+
+.progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.progress-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.progress-percentage {
+    font-weight: bold;
+    color: var(--primary-color);
+}
+
+.progress-bar {
+    height: 8px;
+    background-color: #e0e0e0;
+    border-radius: 4px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: var(--primary-color);
+    transition: width 0.3s ease;
+}
+
+.steps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.step-item {
+    padding: 10px;
+    border-radius: var(--border-radius);
+    background-color: #f5f5f5;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.step-item.current {
+    background-color: #e3f2fd;
+    border-left: 4px solid var(--primary-color);
+}
+
+.step-item.completed {
+    background-color: #e8f5e9;
+    border-left: 4px solid var(--success-color);
+}
+
+.verification-list {
+    margin-left: 20px;
+    margin-top: 5px;
+    font-size: 0.9rem;
+}
+
+.verification-item {
+    padding: 5px;
+    margin: 2px 0;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.verification-item::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #e0e0e0;
+}
+
+.verification-item.completed::before {
+    background-color: var(--success-color);
+}
+
+@media (max-width: 1200px) {
+    .progress-sidebar {
+        width: 200px;
+    }
+}
+
+@media (max-width: 768px) {
+    body {
+        flex-direction: column;
+    }
+
+    .container {
+        padding: 10px;
+    }
+
+    .images-container {
+        grid-template-columns: 1fr;
+    }
+
+    .image-wrapper {
+        height: calc(100vh - 180px);
+        min-height: 300px;
+        max-height: 75vh;
+    }
+
+    .progress-sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+        margin-top: 2rem;
+    }
+} 

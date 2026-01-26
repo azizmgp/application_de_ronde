@@ -1,0 +1,69 @@
+{
+  "id": "type_1750601710087",
+  "version": "1.0",
+  "createdAt": "2025-06-22T14:29:58.443Z",
+  "etapes": [
+    {
+      "numero": 1,
+      "titre": "Trémie",
+      "image_plan": "‪‪C:\\Users\\asow\\Documents\\istockphoto-1324356458-612x612.jpg"
+    }
+  ],
+  "verifications": {
+    "1": {
+      "1": {
+        "etape_numero": 1,
+        "verification_numero": 1,
+        "questionsList": [
+          {
+            "numero": 1,
+            "titre": "Contôler la centrale hydraulique",
+            "type": "choix",
+            "options": {
+              "choix": [
+                "OK",
+                "Problème"
+              ]
+            }
+          },
+          {
+            "numero": 2,
+            "titre": "Contrôler le moteur du décompacteur",
+            "type": "choix",
+            "options": {
+              "choix": [
+                "OK",
+                "Problème"
+              ]
+            }
+          }
+        ]
+      },
+      "2": {
+        "etape_numero": 1,
+        "verification_numero": 2,
+        "questionsList": [
+          {
+            "numero": 1,
+            "titre": "Contrôler le moteur de la vis sans fin",
+            "type": "choix",
+            "options": {
+              "choix": [
+                "OK",
+                "Problème"
+              ]
+            }
+          },
+          {
+            "numero": 2,
+            "titre": "Mesurer la…",
+            "type": "mesure",
+            "options": {
+              "unite": "%"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

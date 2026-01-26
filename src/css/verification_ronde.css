@@ -1,0 +1,92 @@
+/* Styles pour la galerie de photos */
+.photos-gallery {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+    padding: 10px;
+    background: #f9f9f9;
+    border-radius: 8px;
+}
+
+.photo-container {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.verification-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.photo-remove-btn {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.7);
+    color: #ff3b30;
+    border: none;
+    font-size: 16px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.photo-remove-btn:hover {
+    background: rgba(255,255,255,0.9);
+    transform: scale(1.1);
+}
+
+.photo-add-btn {
+    width: 120px;
+    height: 120px;
+    border: 2px dashed #ccc;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: #666;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.photo-add-btn:hover {
+    border-color: #4CAF50;
+    color: #4CAF50;
+    background: #f0fff0;
+}
+
+.photo-add-btn i {
+    font-size: 24px;
+    margin-bottom: 5px;
+}
+
+/* Responsive design pour mobile */
+@media (max-width: 600px) {
+    .photos-gallery {
+        gap: 5px;
+        padding: 5px;
+    }
+    
+    .photo-container, .photo-add-btn {
+        width: 80px;
+        height: 80px;
+    }
+    
+    .photo-add-btn i {
+        font-size: 18px;
+    }
+}

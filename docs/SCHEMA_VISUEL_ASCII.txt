@@ -1,0 +1,411 @@
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                    ARCHITECTURE APPLICATION DE RONDES V3                       ║
+║                           Mode Hybride Online/Offline                          ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+
+                    ┌───────────────────────────────────┐
+                    │   APPLICATION ELECTRON DESKTOP    │
+                    │        (Windows Client)           │
+                    └───────────────┬───────────────────┘
+                                    │
+        ╔═══════════════════════════▼════════════════════════════╗
+        ║         🌐 DÉTECTION RÉSEAU TEMPS RÉEL                 ║
+        ║   ┌─────────────────────────────────────────────┐     ║
+        ║   │  Network Indicator Component                │     ║
+        ║   │  • Ping: Server + Google + Cloudflare       │     ║
+        ║   │  • Interval: 30 secondes                    │     ║
+        ║   │  • Events: online / offline                 │     ║
+        ║   │  • Output: app_mode='online'|'offline'      │     ║
+        ║   │  • Dispatch: 'app-mode-changed' event       │     ║
+        ║   └─────────────────────────────────────────────┘     ║
+        ╚════════════════════════════════════════════════════════╝
+                      │                           │
+                      │                           │
+         ┌────────────▼─────┐         ┌──────────▼─────────────┐
+         │  🟢 MODE ONLINE  │         │  🟠 MODE OFFLINE       │
+         └────────────┬─────┘         └──────────┬─────────────┘
+                      │                           │
+                      │                           │
+
+    ┌─────────────────▼──────────────┐   ┌──────▼───────────────────────┐
+    │   🟢 SERVICES ONLINE           │   │   🟠 SERVICES OFFLINE        │
+    │                                │   │                              │
+    │  ┌──────────────────────────┐ │   │  ┌────────────────────────┐ │
+    │  │  📊 PostgreSQL (Serveur) │ │   │  │  📊 SQLite (Local)     │ │
+    │  │  ────────────────────────│ │   │  │  ──────────────────────│ │
+    │  │  • rondes                │ │   │  │  • rondes_offline      │ │
+    │  │  • rapports              │ │   │  │  • rapports_offline    │ │
+    │  │  • users                 │ │   │  │  • photos_offline      │ │
+    │  │  • ronde_types           │ │   │  │  • ronde_types_offline │ │
+    │  │  • email_configs         │ │   │  │  • pending_actions     │ │
+    │  │  • verifications         │ │   │  │                        │ │
+    │  └──────────────────────────┘ │   │  └────────────────────────┘ │
+    │                                │   │                              │
+    │  ┌──────────────────────────┐ │   │  ┌────────────────────────┐ │
+    │  │  📦 MinIO (S3 Storage)   │ │   │  │  📁 File System        │ │
+    │  │  ────────────────────────│ │   │  │  ──────────────────────│ │
+    │  │  • ronde-photos          │ │   │  │  /data/storage_offline/│ │
+    │  │  • ronde-rapports        │ │   │  │  /data/photos/         │ │
+    │  │  • ronde-exports         │ │   │  │                        │ │
+    │  └──────────────────────────┘ │   │  └────────────────────────┘ │
+    │                                │   │                              │
+    │  ✅ Gestion users active       │   │  ⛔ Gestion users bloquée   │
+    │  ✅ Upload photos temps réel   │   │  ⚠️  Photos locales         │
+    │  ✅ Emails directs             │   │  ⚠️  Emails en file         │
+    └────────────────────────────────┘   └──────────────────────────────┘
+                      │                           │
+                      └─────────┬─────────────────┘
+                                │
+                   ┌────────────▼──────────────┐
+                   │  🟣 FILE D'ATTENTE        │
+                   │     pending_actions       │
+                   │     (SQLite - Partagée)   │
+                   ├───────────────────────────┤
+                   │  Types:                   │
+                   │  • SEND_EMAIL ✉️          │
+                   │  • SYNC_DATA 🔄           │
+                   │                           │
+                   │  États:                   │
+                   │  PENDING → PROCESSING     │
+                   │         ↓         ↓       │
+                   │       DONE      ERROR     │
+                   │                           │
+                   │  Worker: Background       │
+                   │  Skip: SEND_EMAIL         │
+                   │  (manual only)            │
+                   └───────────────────────────┘
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                         FLUX 1: CRÉATION RONDE ONLINE                          ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+ 👤 User           📱 Interface       🔌 IPC        🖥️  Main       📊 PostgreSQL
+   │                    │              │              │                │
+   ├──Démarrer ronde───►│              │              │                │
+   │                    ├─create-ronde─►              │                │
+   │                    │              ├─────────────►│                │
+   │                    │              │              ├──INSERT ronde──►
+   │                    │              │              │                │
+   │                    │              │              │◄───ID: A-0149──┤
+   │                    │              │              │                │
+   │                    │              │              ├──Upload photos─┐
+   │                    │              │              │     MinIO      │
+   │                    │              │◄─success─────┤◄───────────────┘
+   │                    │◄─rondeId─────┤              │
+   │◄──Toast "Créé ✅"──┤              │              │
+   │                    │              │              │
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                        FLUX 2: CRÉATION RONDE OFFLINE                          ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+ 👤 User           📱 Interface       🔌 IPC        🖥️  Main         📊 SQLite
+   │                    │              │              │                │
+   ├──Démarrer ronde───►│              │              │                │
+   │                    ├─create-ronde─►              │                │
+   │                    │              ├─────────────►│                │
+   │                    │              │              ├──INSERT ronde──►
+   │                    │              │              │   (offline)    │
+   │                    │              │              │                │
+   │                    │              │              │◄─ID: A-0149-O──┤
+   │                    │              │              │                │
+   │                    │              │              ├──Save photos───┐
+   │                    │              │              │   FileSystem   │
+   │                    │              │◄─success─────┤◄───────────────┘
+   │                    │◄─rondeId─────┤              │
+   │◄─Toast "Créé ⚠️"──┤              │              │
+   │    (offline)       │              │              │
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                         FLUX 3: VALIDATION RAPPORT                             ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+ 👤 User                📱 Interface             🖥️  Main              📊 DB
+   │                         │                      │                    │
+   ├──Fin ronde─────────────►│                      │                    │
+   │                         │                      │                    │
+   ├──Consulte rapport───────►│                      │                    │
+   │   (rapport_ronde.html)  │                      │                    │
+   │                         │                      │                    │
+   │   Boutons GRISÉS 🔒     │                      │                    │
+   │   • Envoyer email       │                      │                    │
+   │   • Export PDF          │                      │                    │
+   │                         │                      │                    │
+   ├──Clique "Valider"──────►│                      │                    │
+   │                         ├─marquer-validé──────►│                    │
+   │                         │                      ├──UPDATE validé────►│
+   │                         │                      │  (rapport_valide)  │
+   │                         │                      │                    │
+   │                         │                      ├──Generate PDF──────┐
+   │                         │                      │   html2pdf.js      │
+   │                         │                      │◄───────────────────┘
+   │                         │                      │                    │
+   │                         │                      ├──Upload PDF────────┐
+   │                         │                      │   MinIO/FS         │
+   │                         │                      │◄───────────────────┘
+   │                         │                      │                    │
+   │                         │                      ├──Create Action─────┐
+   │                         │                      │   pending_actions  │
+   │                         │                      │   type: SEND_EMAIL │
+   │                         │                      │   status: PENDING  │
+   │                         │                      │◄───────────────────┘
+   │                         │                      │                    │
+   │                         │◄─success─────────────┤                    │
+   │                         │                      │                    │
+   │   Boutons ACTIVÉS 🟠    │                      │                    │
+   │   • Envoyer email ✅    │                      │                    │
+   │   • Export PDF ✅       │                      │                    │
+   │◄─Toast "Validé ✅"──────┤                      │                    │
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                           FLUX 4: ENVOI EMAIL                                  ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+ 👤 User              📱 Interface            🖥️  Main          📋 Queue   📧 SMTP
+   │                       │                     │                │          │
+   ├──Clic "Envoyer"──────►│                     │                │          │
+   │                       │                     │                │          │
+   │   ┌─────────────────┐ │                     │                │          │
+   │   │ 📩 Modal Email  │ │                     │                │          │
+   │   │ ───────────────│ │                     │                │          │
+   │   │ Destinataires: │ │                     │                │          │
+   │   │ ☑️ Admin       │ │                     │                │          │
+   │   │ ☑️ Chef        │ │                     │                │          │
+   │   │ ☑️ Opérateur   │ │                     │                │          │
+   │   │                │ │                     │                │          │
+   │   │ ✍️  Autre:     │ │                     │                │          │
+   │   │ [_________]    │ │                     │                │          │
+   │   │                │ │                     │                │          │
+   │   │   [Envoyer]    │ │                     │                │          │
+   │   └─────────────────┘ │                     │                │          │
+   │                       │                     │                │          │
+   ├──Confirme────────────►│                     │                │          │
+   │                       ├─process-action─────►│                │          │
+   │                       │                     ├──SELECT action─►          │
+   │                       │                     │                │          │
+   │                       │                     │◄─action data───┤          │
+   │                       │                     │                │          │
+   │                       │                     ├──Send email────────────►  │
+   │                       │                     │  (Nodemailer)  │          │
+   │                       │                     │◄───────────────────────── │
+   │                       │                     │                │          │
+   │                       │                     ├──UPDATE status─►          │
+   │                       │                     │  = DONE        │          │
+   │                       │                     │                │          │
+   │                       │◄─success────────────┤                │          │
+   │◄─Toast "Envoyé ✅"────┤                     │                │          │
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                      FLUX 5: SYNCHRONISATION OFFLINE→ONLINE                    ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+Événement: RECONNEXION DÉTECTÉE
+      │
+      ├─► 🌐 Network Indicator: Ping Success ✅
+      │
+      ├─► app_mode bascule: 'offline' → 'online'
+      │
+      ├─► Event 'app-mode-changed' dispatché
+      │   │
+      │   ├─► rapport_ronde.html écoute
+      │   │   └─► Boutons emails réactivés 🟠
+      │   │
+      │   ├─► file_attente_emails.html écoute
+      │   │   └─► Boutons "Envoyer" activés 🟠
+      │   │
+      │   └─► Toast global: "Connexion rétablie ✅"
+      │
+      │
+ 👤 User va dans Historique
+      │
+      ├─► Voit ronde "A-0149-O" (offline)
+      │   Icône: 🟠 | Statut: "Non synchronisée"
+      │
+      ├─► Clique "Synchroniser"
+      │
+      ▼
+
+┌────────────────────────────────────────────────────────────────────────────┐
+│                    PROCESSUS DE SYNCHRONISATION                             │
+├────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  1️⃣  Main Process récupère ronde offline depuis SQLite                     │
+│      SELECT * FROM rondes_offline WHERE id_lisible='A-0149-O'              │
+│      └─► ronde_data                                                        │
+│                                                                             │
+│  2️⃣  Création dans PostgreSQL (ONLINE)                                     │
+│      INSERT INTO rondes (user_id, type_id, date_debut, ...)               │
+│      └─► Nouveau ID généré: A-0150 (sans suffixe -O)                      │
+│                                                                             │
+│  3️⃣  Migration des photos                                                  │
+│      SELECT * FROM photos_offline WHERE ronde_id='A-0149-O'               │
+│      └─► Pour chaque photo:                                                │
+│          • Lecture depuis /data/storage_offline/                           │
+│          • Upload vers MinIO (bucket: ronde-photos)                        │
+│          • INSERT INTO photos (avec nouveau rondeId: A-0150)              │
+│                                                                             │
+│  4️⃣  Migration du rapport                                                  │
+│      SELECT * FROM rapports_offline WHERE ronde_offline_id='A-0149-O'     │
+│      └─► INSERT INTO rapports (PostgreSQL)                                │
+│          • Rapport HTML migré                                              │
+│          • PDF uploadé vers MinIO                                          │
+│                                                                             │
+│  5️⃣  Mise à jour du statut SQLite                                          │
+│      UPDATE rondes_offline SET                                             │
+│        sync_status = 'synced',                                             │
+│        id_lisible = 'A-0150'  ← Nouveau ID online                         │
+│      WHERE id_lisible = 'A-0149-O'                                         │
+│                                                                             │
+│  6️⃣  Action SEND_EMAIL devient disponible                                  │
+│      UPDATE pending_actions SET                                            │
+│        payload = JSON_SET(payload, '$.rondeId', 'A-0150')                 │
+│      WHERE payload->>'rondeId' = 'A-0149-O'                               │
+│                                                                             │
+└────────────────────────────────────────────────────────────────────────────┘
+      │
+      ▼
+ 👤 User reçoit Toast: "Synchronisation réussie ✅"
+      │
+      └─► Ronde maintenant affichée avec:
+          • ID: A-0150 (online)
+          • Icône: 🟢
+          • Statut: "Synchronisée"
+          • Email envoyable ✉️
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                      ARCHITECTURE EN COUCHES (Détaillée)                       ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  COUCHE 1: INTERFACE UTILISATEUR (Renderer Process)                           │
+├───────────────────────────────────────────────────────────────────────────────┤
+│  Pages (22 HTML):                                                             │
+│  • page_accueil.html          • nouvelle_ronde.html      • ronde.html        │
+│  • rapport_ronde.html         • historique.html          • file_attente.html │
+│  • gestion_utilisateurs.html  • configuration_email.html • ...               │
+│                                                                               │
+│  Composants JS:                                                               │
+│  • network-indicator.js (intégré dans 18 pages)                              │
+│  • toasts.js (notifications temporaires)                                     │
+│  • modals.js (fenêtres popup)                                                │
+│                                                                               │
+│  Storage Local:                                                               │
+│  • localStorage.user (session utilisateur)                                   │
+│  • localStorage.app_mode ('online' | 'offline')                              │
+│  • localStorage.rondeActuelle* (données ronde en cours)                      │
+│  • localStorage.verifications (états vérifications)                          │
+└───────────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      │ IPC Communication (bidirectionnelle)
+                                      ▼
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  COUCHE 2: BRIDGE SÉCURITÉ (preload.js)                                       │
+├───────────────────────────────────────────────────────────────────────────────┤
+│  • Whitelist IPC channels (100+ channels autorisés)                          │
+│  • Expose window.electron.invoke(channel, ...args)                           │
+│  • Validation types paramètres                                               │
+│  • Isolation contexte (contextIsolation: true)                               │
+└───────────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      ▼
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  COUCHE 3: LOGIQUE BACKEND (Main Process - main.js)                           │
+├───────────────────────────────────────────────────────────────────────────────┤
+│  IPC Handlers (100+ handlers):                                               │
+│  • authenticate-user           • create-ronde            • save-verification │
+│  • marquer-ronde-validee       • send-email              • sync-ronde        │
+│  • get-rondes-historique       • delete-pending-action   • load-email-configs│
+│  • add-user                    • update-user             • delete-user       │
+│  • get-parsed-ronde-config     • ...                                         │
+│                                                                               │
+│  Fonctions utilitaires:                                                      │
+│  • Authentification bcrypt                                                   │
+│  • Gestion erreurs et logs                                                   │
+│  • Monitoring système                                                        │
+│  • Cache images (LRU)                                                        │
+└───────────────────────────────────────────────────────────────────────────────┘
+                                      │
+                         ┌────────────┼──────────────┐
+                         ▼            ▼              ▼
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  COUCHE 4: SERVICES (Business Logic)                                          │
+├───────────────────────────────────────────────────────────────────────────────┤
+│  HybridDBService:                  HybridMinioService:                        │
+│  • PostgreSQL connection           • MinIO client                             │
+│  • SQLite fallback                 • FileSystem fallback                     │
+│  • Auto-detect mode                • Auto-detect mode                        │
+│  • Timeout: 300ms                  • Timeout: 500ms                          │
+│  • Pool management                 • Bucket management                       │
+│                                                                               │
+│  ActionQueueService:               EmailService:                             │
+│  • Worker background               • Nodemailer (SMTP)                       │
+│  • Process pending actions         • Multiple configs                        │
+│  • Skip SEND_EMAIL                 • Templates HTML                          │
+│  • Retry on ERROR                  • Attachments (PDF)                       │
+│                                                                               │
+│  PDFService:                       SyncService:                              │
+│  • html2pdf.js                     • Offline → Online                        │
+│  • Generate from HTML              • Photos migration                        │
+│  • Save to MinIO/FS                • Data transformation                     │
+│  • Compression                     • ID mapping                              │
+└───────────────────────────────────────────────────────────────────────────────┘
+                                      │
+                         ┌────────────┼──────────────┐
+                         ▼            ▼              ▼
+┌───────────────────────────────────────────────────────────────────────────────┐
+│  COUCHE 5: PERSISTANCE (Data Storage)                                         │
+├───────────────────────────────────────────────────────────────────────────────┤
+│  🟢 ONLINE:                        🟠 OFFLINE:                                │
+│  ┌─────────────────────┐           ┌─────────────────────┐                   │
+│  │ PostgreSQL (central)│           │ SQLite (local)      │                   │
+│  │ ──────────────────  │           │ ─────────────────   │                   │
+│  │ • rondes            │           │ • rondes_offline    │                   │
+│  │ • rapports          │           │ • rapports_offline  │                   │
+│  │ • users             │           │ • photos_offline    │                   │
+│  │ • ronde_types       │           │ • pending_actions   │                   │
+│  │ • email_configs     │           └─────────────────────┘                   │
+│  │ • verifications     │                                                      │
+│  │ • photos            │           ┌─────────────────────┐                   │
+│  └─────────────────────┘           │ File System         │                   │
+│                                    │ ─────────────────   │                   │
+│  ┌─────────────────────┐           │ /data/              │                   │
+│  │ MinIO (S3)          │           │ ├─ storage_offline/ │                   │
+│  │ ──────────────────  │           │ ├─ photos/          │                   │
+│  │ • ronde-photos      │           │ └─ rapports/        │                   │
+│  │ • ronde-rapports    │           └─────────────────────┘                   │
+│  │ • ronde-exports     │                                                      │
+│  └─────────────────────┘           🟣 PARTAGÉ:                                │
+│                                    ┌─────────────────────┐                   │
+│  🔧 CONFIGURATION:                 │ pending_actions     │                   │
+│  ┌─────────────────────┐           │ (SQLite)            │                   │
+│  │ Electron Store      │           │ ─────────────────   │                   │
+│  │ ──────────────────  │           │ • SEND_EMAIL        │                   │
+│  │ • app_mode          │           │ • SYNC_DATA         │                   │
+│  │ • server_config     │           │ • Status tracking   │                   │
+│  └─────────────────────┘           └─────────────────────┘                   │
+└───────────────────────────────────────────────────────────────────────────────┘
+
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                           LÉGENDE DES SYMBOLES                                 ║
+╚═══════════════════════════════════════════════════════════════════════════════╝
+
+  🟢  Mode Online              🟠  Mode Offline            🟣  Zone Partagée
+  ✅  Opération réussie        ❌  Opération échouée       ⚠️   Avertissement
+  📊  Base de données          📦  Stockage fichiers       📁  Système fichiers
+  ✉️   Email / SMTP            🔄  Synchronisation         👤  Utilisateur
+  🔌  Communication IPC        🖥️   Main Process           📱  Interface UI
+  🌐  Réseau / Connexion       🔒  Sécurité / Désactivé    🟠  Bouton actif
+  📋  File d'attente           ⏳  En attente              🎯  Action cible
+
+╔═══════════════════════════════════════════════════════════════════════════════╗
+║                      FIN DU SCHÉMA VISUEL ASCII                                ║
+║                   Version: Janvier 2026 (Code actuel)                          ║
+╚═══════════════════════════════════════════════════════════════════════════════╝

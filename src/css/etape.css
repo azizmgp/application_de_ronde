@@ -1,0 +1,343 @@
+/* Carousel Vue 3D - Mode Horizontal Moderne */
+.vue3d-carousel {
+    position: relative;
+    width: 100%;
+    max-width: 800px;
+    margin: 20px auto;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 4px;
+}
+
+.carousel-container {
+    position: relative;
+    width: 100%;
+    height: 350px;
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.carousel-slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transform: translateX(100px);
+    transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+}
+
+.carousel-slide.active {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+.carousel-slide img {
+    max-width: 95%;
+    max-height: 95%;
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    /* S'assurer que l'image est visible */
+    display: block !important;
+    visibility: visible !important;
+    z-index: 2;
+    transition: transform 0.3s ease;
+}
+
+.carousel-slide img:hover {
+    transform: scale(1.02);
+}
+
+/* Flèches modernes et très visibles */
+.carousel-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 15;
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+    outline: none;
+}
+
+.carousel-arrow:hover {
+    background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    transform: translateY(-50%) scale(1.15);
+    box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
+}
+
+.carousel-arrow:active {
+    transform: translateY(-50%) scale(1.05);
+}
+
+.carousel-arrow.prev {
+    left: -30px;
+    animation: pulseLeft 2s infinite;
+}
+
+.carousel-arrow.next {
+    right: -30px;
+    animation: pulseRight 2s infinite;
+}
+
+@keyframes pulseLeft {
+    0%, 100% { transform: translateY(-50%) translateX(0); }
+    50% { transform: translateY(-50%) translateX(-5px); }
+}
+
+@keyframes pulseRight {
+    0%, 100% { transform: translateY(-50%) translateX(0); }
+    50% { transform: translateY(-50%) translateX(5px); }
+}
+
+.carousel-arrow:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: #ccc;
+    box-shadow: none;
+    animation: none;
+}
+
+.carousel-arrow:disabled:hover {
+    transform: translateY(-50%) scale(1);
+    background: #ccc;
+}
+
+/* Navigation par points */
+.carousel-nav {
+    position: absolute;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+    z-index: 10;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 25px;
+    backdrop-filter: blur(10px);
+}
+
+.carousel-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(102, 126, 234, 0.3);
+    border: 2px solid rgba(102, 126, 234, 0.5);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.carousel-dot.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-color: #667eea;
+    transform: scale(1.3);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+}
+
+.carousel-dot:hover {
+    background: rgba(102, 126, 234, 0.6);
+    transform: scale(1.1);
+}
+
+/* Compteur d'images */
+.carousel-info {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.8) 0%, rgba(0, 0, 0, 0.6) 100%);
+    color: white;
+    padding: 10px 16px;
+    border-radius: 25px;
+    font-size: 14px;
+    font-weight: 600;
+    z-index: 10;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* États d'erreur et de chargement */
+.carousel-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 350px;
+    background: #f8f9fa;
+    border-radius: 12px;
+    color: #6c757d;
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.carousel-loading i {
+    margin-right: 12px;
+    font-size: 24px;
+    animation: spin 1.5s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.carousel-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 350px;
+    background: linear-gradient(135deg, #ff6b6b, #ffa726);
+    border-radius: 12px;
+    color: white;
+    font-size: 16px;
+    text-align: center;
+    padding: 30px;
+}
+
+.carousel-error i {
+    margin-bottom: 15px;
+    font-size: 36px;
+    opacity: 0.9;
+}
+
+.carousel-image-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    background: linear-gradient(135deg, #ff9a9e, #fecfef);
+    color: #721c24;
+    font-size: 14px;
+    text-align: center;
+    padding: 20px;
+    border-radius: 8px;
+}
+
+/* Design responsive */
+@media (max-width: 1024px) {
+    .vue3d-carousel {
+        max-width: 90%;
+    }
+    
+    .carousel-arrow {
+        width: 55px;
+        height: 55px;
+        font-size: 22px;
+    }
+    
+    .carousel-arrow.prev {
+        left: -27px;
+    }
+    
+    .carousel-arrow.next {
+        right: -27px;
+    }
+}
+
+@media (max-width: 768px) {
+    .vue3d-carousel {
+        max-width: 95%;
+        margin: 15px auto;
+    }
+    
+    .carousel-container {
+        height: 280px;
+    }
+    
+    .carousel-arrow {
+        width: 50px;
+        height: 50px;
+        font-size: 20px;
+    }
+    
+    .carousel-arrow.prev {
+        left: -25px;
+    }
+    
+    .carousel-arrow.next {
+        right: -25px;
+    }
+    
+    .carousel-info {
+        font-size: 13px;
+        padding: 8px 14px;
+    }
+    
+    .carousel-dot {
+        width: 12px;
+        height: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .vue3d-carousel {
+        margin: 10px auto;
+    }
+    
+    .carousel-container {
+        height: 220px;
+    }
+    
+    .carousel-arrow {
+        width: 45px;
+        height: 45px;
+        font-size: 18px;
+    }
+    
+    .carousel-arrow.prev {
+        left: -22px;
+    }
+    
+    .carousel-arrow.next {
+        right: -22px;
+    }
+    
+    .carousel-nav {
+        bottom: 10px;
+        gap: 8px;
+        padding: 6px 12px;
+    }
+    
+    .carousel-dot {
+        width: 10px;
+        height: 10px;
+    }
+    
+    .carousel-info {
+        font-size: 12px;
+        padding: 6px 12px;
+        top: 10px;
+        right: 10px;
+    }
+    
+    .carousel-error,
+    .carousel-loading {
+        height: 220px;
+        font-size: 14px;
+        padding: 20px;
+    }
+} 

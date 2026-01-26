@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des emails - Application de Ronde</title>
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/components.css">
+    <style>
+        /* Variables globales pour cohérence */
+        :root {
+            --primary-color: #4CAF50;
+            --primary-hover: #45a049;
+            --text-color: #333;
+            --light-gray: #F5F5F5;
+            --border-color: #E0E0E0;
+            --card-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            --spacing: 16px;
+            --nav-height: 56px;
+            --nav-bg: var(--primary-color);
+            --border-radius: 6px;
+            --transition: all 0.3s ease;
+        }
+
+        /* Reset et styles de base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding-top: var(--nav-height);
+        }
+
+        /* Barre de navigation */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--nav-height);
+            background: var(--nav-bg);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 var(--spacing);
+            box-shadow: var(--card-shadow);
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .nav-title {
+            font-size: 1.1rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Conteneur principal */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: var(--spacing);
+        }
+
+        /* Cards cohérentes */
+        .card-container {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+            margin-bottom: var(--spacing);
+        }
+
+        .card-header {
+            background: #f8f9fa;
+            padding: var(--spacing);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-header h2 {
+            color: var(--text-color);
+            font-size: 1.2rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-content {
+            padding: var(--spacing);
+        }
+
+        /* Formulaire cohérent */
+        .form-group {
+            margin-bottom: var(--spacing);
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: var(--text-color);
+            font-size: 14px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-size: 14px;
+            transition: var(--transition);
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+        }
+
+        .form-group small {
+            color: #666;
+            font-size: 12px;
+            margin-top: 4px;
+            display: block;
+        }
+
+        /* Boutons cohérents */
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-test {
+            background: #17a2b8;
+        }
+
+        .btn-test:hover {
+            background: #138496;
+        }
+
+        .btn-small {
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .buttons-container {
+            display: flex;
+            gap: 10px;
+            margin-top: var(--spacing);
+            flex-wrap: wrap;
+        }
+
+        /* Liste des configurations */
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing);
+            border-bottom: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .config-item:last-child {
+            border-bottom: none;
+        }
+
+        .config-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .config-item.active {
+            background-color: #e8f5e9;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .config-info {
+            flex: 1;
+        }
+
+        .config-email {
+            font-weight: 500;
+            color: var(--text-color);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .config-details {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .config-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .empty-configs {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 40px 20px;
+            background: #f8f9fa;
+        }
+
+        /* Messages de statut cohérents */
+        .status-message {
+            padding: 12px 16px;
+            border-radius: var(--border-radius);
+            margin-top: var(--spacing);
+            display: none;
+            font-size: 14px;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 8px;
+            }
+
+            .config-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 12px;
+            }
+
+            .config-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            .buttons-container {
+                flex-direction: column;
+            }
+
+            .nav-btn span {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Barre de navigation -->
+    <div class="top-nav">
+        <button class="nav-btn" onclick="window.location.href='page_accueil.html'" title="Retour">
+            <i class="fas fa-arrow-left"></i>
+            <span>Retour</span>
+        </button>
+        <h1 class="nav-title">
+            <i class="fas fa-envelope"></i>
+            Gestion des emails
+        </h1>
+        <button class="nav-btn" onclick="window.location.href='page_accueil.html'" title="Accueil">
+            <i class="fas fa-home"></i>
+            <span>Accueil</span>
+        </button>
+    </div>
+
+    <!-- Conteneur principal -->
+    <div class="container">
+        <!-- Card de configuration -->
+        <div class="card-container">
+            <div class="card-header">
+                <h2><i class="fas fa-cog"></i> Configuration Email</h2>
+            </div>
+            <div class="card-content">
+                <form id="email-config-form">
+                    <div class="form-group">
+                        <label for="config-name">Nom de la configuration</label>
+                        <input type="text" id="config-name" name="config-name" 
+                               placeholder="Ex: Gmail Principal, Email Technique...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email-address">Adresse email d'envoi</label>
+                        <input type="email" id="email-address" name="email-address" required 
+                               placeholder="exemple@gmail.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email-password">Mot de passe de l'application</label>
+                        <input type="password" id="email-password" name="email-password" required 
+                               placeholder="Mot de passe d'application Gmail">
+                        <small>Pour Gmail, utilisez un mot de passe d'application généré dans les paramètres de sécurité</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email-destinataire">Email destinataire</label>
+                        <input type="text" id="email-destinataire" name="email-destinataire" 
+                               placeholder="manager@entreprise.com, technicien@entreprise.com">
+                        <small>Séparez plusieurs adresses email par des virgules</small>
+                    </div>
+
+                    <div class="buttons-container">
+                        <button type="submit" class="btn">
+                            <i class="fas fa-save"></i> <span id="save-btn-text">Sauvegarder</span>
+                        </button>
+                        
+                        <button type="button" class="btn btn-test" id="test-email-btn">
+                            <i class="fas fa-paper-plane"></i> Test Email
+                        </button>
+
+                        <button type="button" class="btn btn-secondary" id="cancel-edit-btn" style="display: none;">
+                            <i class="fas fa-times"></i> Annuler
+                        </button>
+                    </div>
+                </form>
+
+                <div id="status-message" class="status-message"></div>
+            </div>
+        </div>
+
+        <!-- Card des configurations enregistrées -->
+        <div class="card-container">
+            <div class="card-header">
+                <h2><i class="fas fa-list"></i> Configurations Enregistrées</h2>
+            </div>
+            <div class="card-content">
+                <div id="configs-list">
+                    <div class="empty-configs">
+                        <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 10px; opacity: 0.5;"></i><br>
+                        Aucune configuration enregistrée
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentEditId = null;
+
+        // Charger les configurations au démarrage
+        loadConfigurations();
+
+        // Gestionnaire de soumission du formulaire
+        document.getElementById('email-config-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            saveConfiguration();
+        });
+
+        // Gestionnaire du bouton de test email
+        document.getElementById('test-email-btn').addEventListener('click', function() {
+            testEmail();
+        });
+
+        // Gestionnaire d'annulation d'édition
+        document.getElementById('cancel-edit-btn').addEventListener('click', function() {
+            cancelEdit();
+        });
+
+        function saveConfiguration() {
+            const name = document.getElementById('config-name').value;
+            const emailAddress = document.getElementById('email-address').value;
+            const password = document.getElementById('email-password').value;
+            const destinataire = document.getElementById('email-destinataire').value;
+
+            if (!name || !emailAddress || !password) {
+                showMessage('Veuillez remplir tous les champs obligatoires.', 'error');
+                return;
+            }
+
+            const config = {
+                id: currentEditId || Date.now().toString(),
+                name: name,
+                email: emailAddress,
+                password: password,
+                destinataire: destinataire,
+                createdAt: currentEditId ? undefined : new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+
+            if (currentEditId) {
+                window.api.invoke('update-email-config', config).then(() => {
+                    showMessage('Configuration mise à jour avec succès!', 'success');
+                    resetForm();
+                    loadConfigurations();
+                }).catch(error => {
+                    showMessage('Erreur lors de la mise à jour: ' + error.message, 'error');
+                });
+            } else {
+                window.api.invoke('save-email-config', config).then(() => {
+                    showMessage('Configuration sauvegardée avec succès!', 'success');
+                    resetForm();
+                    loadConfigurations();
+                }).catch(error => {
+                    showMessage('Erreur lors de la sauvegarde: ' + error.message, 'error');
+                });
+            }
+        }
+
+        function testEmail() {
+            const emailAddress = document.getElementById('email-address').value;
+            const password = document.getElementById('email-password').value;
+            const destinataire = document.getElementById('email-destinataire').value || emailAddress;
+
+            if (!emailAddress || !password) {
+                showMessage('Veuillez remplir l\'adresse email et le mot de passe pour le test.', 'error');
+                return;
+            }
+
+            const testConfig = {
+                email: emailAddress,
+                password: password,
+                destinataire: destinataire
+            };
+
+            window.api.invoke('test-email', testConfig).then(() => {
+                showMessage('Email de test envoyé avec succès!', 'success');
+            }).catch(error => {
+                showMessage('Erreur lors de l\'envoi: ' + error.message, 'error');
+            });
+        }
+
+        function loadConfigurations() {
+            window.api.invoke('load-email-configs').then(configs => {
+                displayConfigurations(configs);
+            }).catch(error => {
+                console.error('Erreur lors du chargement des configurations:', error);
+            });
+        }
+
+        function displayConfigurations(configs) {
+            const container = document.getElementById('configs-list');
+            
+            if (!configs || configs.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-configs">
+                        <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 10px; opacity: 0.5;"></i><br>
+                        Aucune configuration enregistrée
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = configs.map(config => `
+                <div class="config-item ${config.isActive ? 'active' : ''}">
+                    <div class="config-info">
+                        <div class="config-email">
+                            ${config.isActive ? '<i class="fas fa-star" style="color: #4CAF50;"></i>' : ''}
+                            ${config.name || 'Configuration sans nom'}
+                        </div>
+                        <div class="config-details">
+                            Email: ${config.email} | 
+                            Destinataire: ${config.destinataire || 'Non défini'} |
+                            Créé le: ${new Date(config.createdAt).toLocaleDateString('fr-FR')}
+                        </div>
+                    </div>
+                    <div class="config-actions">
+                        <button class="btn btn-small btn-success" 
+                                onclick="setActiveConfig('${config.id}')"
+                                ${config.isActive ? 'disabled' : ''}>
+                            <i class="fas fa-check"></i> Activer
+                        </button>
+                        <button class="btn btn-small" onclick="editConfiguration('${config.id}')">
+                            <i class="fas fa-edit"></i> Modifier
+                        </button>
+                        <button class="btn btn-small btn-danger" onclick="deleteConfiguration('${config.id}')">
+                            <i class="fas fa-trash"></i> Supprimer
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setActiveConfig(configId) {
+            window.api.invoke('set-active-email-config', configId).then(() => {
+                showMessage('Configuration activée avec succès!', 'success');
+                loadConfigurations();
+            }).catch(error => {
+                showMessage('Erreur lors de l\'activation: ' + error.message, 'error');
+            });
+        }
+
+        function editConfiguration(configId) {
+            window.api.invoke('get-email-config', configId).then(config => {
+                if (config) {
+                    currentEditId = config.id;
+                    document.getElementById('config-name').value = config.name || '';
+                    document.getElementById('email-address').value = config.email || '';
+                    document.getElementById('email-password').value = config.password || '';
+                    document.getElementById('email-destinataire').value = config.destinataire || '';
+                    
+                    document.getElementById('save-btn-text').textContent = 'Mettre à jour';
+                    document.getElementById('cancel-edit-btn').style.display = 'inline-flex';
+                    
+                    // Scroll vers le formulaire
+                    document.querySelector('.card-container').scrollIntoView({behavior: 'smooth'});
+                }
+            }).catch(error => {
+                showMessage('Erreur lors du chargement de la configuration: ' + error.message, 'error');
+            });
+        }
+
+        function deleteConfiguration(configId) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cette configuration?')) {
+                window.api.invoke('delete-email-config', configId).then(() => {
+                    showMessage('Configuration supprimée avec succès!', 'success');
+                    loadConfigurations();
+                }).catch(error => {
+                    showMessage('Erreur lors de la suppression: ' + error.message, 'error');
+                });
+            }
+        }
+
+        function cancelEdit() {
+            resetForm();
+        }
+
+        function resetForm() {
+            currentEditId = null;
+            document.getElementById('email-config-form').reset();
+            document.getElementById('save-btn-text').textContent = 'Sauvegarder';
+            document.getElementById('cancel-edit-btn').style.display = 'none';
+        }
+
+        function showMessage(message, type) {
+            const statusDiv = document.getElementById('status-message');
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message status-${type}`;
+            statusDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+    
+</body>
+</html>

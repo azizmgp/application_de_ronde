@@ -1,0 +1,763 @@
+/* Variables globales */
+:root {
+    --primary-color: #4CAF50;
+    --primary-hover: #45a049;
+    --text-color: #333;
+    --light-gray: #F5F5F5;
+    --border-color: #E0E0E0;
+    --card-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    --spacing: 16px;
+    --nav-height: 56px;
+    --nav-bg: var(--primary-color);
+    --border-radius: 6px;
+    --transition: all 0.3s ease;
+    --danger-color: #dc3545;
+    --danger-hover: #c82333;
+    --warning-color: #ffc107;
+}
+
+/* Corps de la page */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--light-gray);
+    color: var(--text-color);
+}
+
+/* Barre de navigation standardisée */
+.top-nav {
+    height: var(--nav-height);
+    background: var(--nav-bg);
+    padding: 0 var(--spacing);
+    display: flex;
+    align-items: center;
+    color: white;
+    box-shadow: var(--card-shadow);
+}
+
+.nav-title {
+    font-size: 1.1rem;
+    font-weight: 500;
+    margin: 0 auto;
+}
+
+.nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: var(--border-radius);
+    color: white;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: var(--transition);
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.nav-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Conteneur principal */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: var(--spacing);
+}
+
+/* Section de recherche */
+.search-section {
+    background: white;
+    border-radius: var(--border-radius);
+    padding: 15px;
+    margin-bottom: var(--spacing);
+    box-shadow: var(--card-shadow);
+}
+
+.search-container {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.search-wrapper {
+    position: relative;
+}
+
+.search-wrapper i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #999;
+    font-size: 14px;
+    pointer-events: none;
+}
+
+.search-wrapper input {
+    width: 100%;
+    padding: 8px 12px 8px 35px;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    font-size: 0.9rem;
+    transition: var(--transition);
+    background: white;
+}
+
+.search-wrapper input:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+}
+
+/* Bouton de tri */
+.btn-sort {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: #e8f5e8;
+    color: #2e7d32;
+    border: 1px solid #c8e6c9;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 500;
+    transition: var(--transition);
+    white-space: nowrap;
+}
+
+.btn-sort:hover {
+    background: #c8e6c9;
+    border-color: #81c784;
+}
+
+.btn-sort i {
+    font-size: 0.75rem;
+}
+
+.btn-sort.asc {
+    background: #fff3e0;
+    color: #f57c00;
+    border-color: #ffcc02;
+}
+
+.btn-sort.asc:hover {
+    background: #ffe0b2;
+    border-color: #ffb74d;
+}
+
+/* Liste des types de ronde */
+.card-container {
+    background: white;
+    border-radius: var(--border-radius);
+    padding: 20px;
+    box-shadow: var(--card-shadow);
+    margin-bottom: var(--spacing);
+}
+
+.card-header-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.card-header-actions h2 {
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: var(--text-color);
+    margin: 0;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Actions groupées */
+.bulk-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: var(--border-radius);
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.btn-delete-bulk {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    background: var(--danger-color);
+    color: white;
+    border: none;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    font-size: 0.8rem;
+    transition: var(--transition);
+}
+
+.btn-delete-bulk:hover {
+    background: var(--danger-hover);
+}
+
+.selection-count {
+    font-size: 0.8rem;
+    color: #856404;
+    font-weight: 500;
+}
+
+.btn-add {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: var(--transition);
+}
+
+.btn-add:hover {
+    background: var(--primary-hover);
+}
+
+/* Table des types de ronde */
+.liste-types-ronde {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.types-ronde-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.types-ronde-table th {
+    background: #b8f1ba;
+    color: #000000;
+    font-weight: 600;
+    padding: 12px 8px;
+    text-align: left;
+    border-bottom: 2px solid #b5b6b6;
+    font-size: 1rem;
+    white-space: nowrap;
+}
+
+.types-ronde-table th:first-child {
+    width: 40px;
+    text-align: center;
+}
+
+.types-ronde-table td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-color);
+    vertical-align: top;
+    height: auto;
+}
+
+.types-ronde-table tr {
+    height: auto;
+}
+
+.types-ronde-table tr:hover {
+    background-color: var(--light-gray);
+}
+
+.types-ronde-table tr.selected {
+    background-color: rgba(76, 175, 80, 0.1);
+}
+
+/* Cases à cocher */
+.checkbox-cell {
+    text-align: center;
+    width: 40px;
+}
+
+.row-checkbox {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+.select-all-checkbox {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--primary-color);
+}
+
+/* Informations du type de ronde */
+.type-ronde-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.type-ronde-logo {
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    background: var(--light-gray);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.type-ronde-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.type-ronde-logo i {
+    color: #666;
+    font-size: 14px;
+}
+
+.type-ronde-details {
+    min-width: 0;
+}
+
+.type-ronde-name {
+    font-weight: 500;
+    margin: 0;
+    font-size: 0.85rem;
+    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    max-width: 200px;
+}
+
+/* Cellule description */
+.description-cell {
+    max-width: 300px;
+    word-wrap: break-word;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+/* Fichier Excel */
+.type-ronde-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+}
+
+.type-ronde-file i {
+    color: var(--primary-color);
+}
+
+.type-ronde-file span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+}
+
+/* Date */
+.type-ronde-date {
+    font-size: 0.8rem;
+    color: #666;
+    white-space: nowrap;
+}
+
+/* Actions sur les types de ronde */
+.type-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+}
+
+.btn-action {
+    padding: 4px 6px;
+    border: none;
+    background: none;
+    color: var(--text-color);
+    cursor: pointer;
+    transition: var(--transition);
+    border-radius: 3px;
+    font-size: 0.8rem;
+}
+
+.btn-action:hover {
+    color: var(--primary-color);
+    background: rgba(76, 175, 80, 0.1);
+}
+
+.btn-delete:hover {
+    color: #dc3545;
+    background: rgba(220, 53, 69, 0.1);
+}
+
+/* Messages d'état */
+.no-results {
+    text-align: center;
+    padding: 40px 20px;
+    color: #666;
+}
+
+.no-results i {
+    font-size: 2rem;
+    margin-bottom: 10px;
+    color: #ccc;
+}
+
+.no-results p {
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+/* Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    border-radius: var(--border-radius);
+    padding: 15px 20px;
+    box-shadow: var(--card-shadow);
+    margin-top: var(--spacing);
+}
+
+.pagination-info {
+    font-size: 0.85rem;
+    color: #666;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pagination-controls button {
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 0.8rem;
+}
+
+.pagination-controls button:hover:not(:disabled) {
+    background: var(--primary-hover);
+}
+
+.pagination-controls button:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+}
+
+.pagination-controls span {
+    font-weight: 500;
+    min-width: 20px;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+/* Popup styles */
+.popup {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+}
+
+.popup.active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.popup-content {
+    background: white;
+    width: 90%;
+    max-width: 500px;
+    border-radius: var(--border-radius);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    word-wrap: break-word;
+}
+
+.popup-header {
+    padding: 15px 20px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.popup-header h3 {
+    margin: 0;
+    color: var(--text-color);
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.close-popup,
+.close-popup-confirm {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: #666;
+}
+
+.popup-body {
+    padding: 20px;
+}
+
+/* Message de confirmation */
+.confirm-message {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.warning-icon {
+    font-size: 3rem;
+    color: var(--warning-color);
+    margin-bottom: 15px;
+}
+
+.confirm-message p {
+    margin: 10px 0;
+    font-size: 0.9rem;
+}
+
+.warning-text {
+    color: #666;
+    font-style: italic;
+}
+
+.btn-delete-confirm {
+    background: var(--danger-color);
+    color: white;
+    border: none;
+    border-radius: var(--border-radius);
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: var(--transition);
+}
+
+.btn-delete-confirm:hover {
+    background: var(--danger-hover);
+}
+
+/* Formulaire */
+.form-group {
+    margin-bottom: 15px;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--text-color);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.form-group input[type="text"] {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    font-size: 0.85rem;
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.file-input-wrapper {
+    position: relative;
+    margin-top: 5px;
+    border: 1px dashed var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 10px;
+    background: var(--light-gray);
+}
+
+.file-input-wrapper input[type="file"] {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+}
+
+.file-input-wrapper span {
+    font-size: 0.8rem;
+    color: #666;
+    word-break: break-all;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+    display: block;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.btn-cancel {
+    padding: 8px 16px;
+    border: 1px solid var(--border-color);
+    background: white;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    color: var(--text-color);
+    font-size: 0.85rem;
+}
+
+.btn-submit {
+    padding: 8px 16px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+}
+
+/* Styles pour les noms de fichiers dans le modal */
+.file-name-display {
+    word-break: break-all;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+    display: block;
+    font-size: 0.8rem;
+    color: #666;
+    margin-top: 5px;
+}
+
+.file-info {
+    word-break: break-all;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+    display: block;
+    font-size: 0.8rem;
+    color: #666;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .card-header-actions {
+        flex-direction: column;
+        gap: 10px;
+        align-items: stretch;
+    }
+
+    .header-actions {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .bulk-actions {
+        justify-content: center;
+    }
+    
+    .btn-add {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .popup-content {
+        width: 95%;
+        margin: 20px auto;
+    }
+
+    .pagination-container {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .types-ronde-table {
+        font-size: 0.75rem;
+    }
+
+    .types-ronde-table th,
+    .types-ronde-table td {
+        padding: 6px 4px;
+    }
+    
+    .type-ronde-name {
+        max-width: 100px;
+    }
+
+    .description-cell {
+        max-width: 120px;
+    }
+}
+
+@media (max-width: 480px) {
+    .nav-btn span {
+        display: none;
+    }
+    
+    .nav-btn {
+        padding: 8px;
+    }
+    
+    .type-actions {
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .container {
+        padding: 8px;
+    }
+    
+    .types-ronde-table th:nth-child(3),
+    .types-ronde-table td:nth-child(3) {
+        display: none; /* Masquer la description sur très petits écrans */
+    }
+}

@@ -1,0 +1,42 @@
+{
+  "currentMode": "local",
+  "modes": {
+    "local": {
+      "name": "Local",
+      "description": "Serveur local avec pack universel",
+      "postgres": {
+        "host": "172.20.10.3",
+        "port": 5433,
+        "database": "rondes_db",
+        "user": "rondes_user",
+        "password": "rondes_password",
+        "ssl": false
+      },
+      "minio": {
+        "endpoint": "172.20.10.3",
+        "port": 9002,
+        "useSSL": false,
+        "accessKey": "minioadminn",
+        "secretKey": "minioadminn",
+        "bucket": "rondes-files",
+        "bucketExports": "ronde-exports"
+      },
+      "api": {
+        "host": "172.20.10.3",
+        "port": 3000,
+        "baseUrl": "http://172.20.10.3:3000"
+      }
+    }
+  },
+  "autoDetection": {
+    "enabled": true,
+    "localTimeout": 5000,
+    "centralTimeout": 10000
+  },
+  "sync": {
+    "enabled": true,
+    "interval": 300000,
+    "retryAttempts": 3,
+    "retryDelay": 10000
+  }
+}

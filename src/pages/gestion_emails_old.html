@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des emails - Application de Ronde</title>
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/components.css">
+    <style>
+        .page-container {
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .page-header h1 {
+            color: #4caf50;
+            margin-bottom: 10px;
+        }
+
+        .email-config-section {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .configs-list-section {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .config-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .config-item:hover {
+            border-color: #4caf50;
+            background-color: #f8f9fa;
+        }
+
+        .config-item.active {
+            border-color: #4caf50;
+            background-color: #e8f5e9;
+        }
+
+        .config-info {
+            flex: 1;
+        }
+
+        .config-email {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .config-details {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .config-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 12px;
+            font-size: 14px;
+            border-radius: 6px;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .empty-configs {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4caf50;
+        }
+
+        .btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .btn:hover {
+            background: #45a049;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-test {
+            background: #17a2b8;
+        }
+
+        .btn-test:hover {
+            background: #138496;
+        }
+
+        .buttons-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .status-message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .back-button {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="back-button">
+            <button class="btn btn-secondary" onclick="window.location.href='page_accueil.html'">
+                <i class="fas fa-arrow-left"></i> Retour à l'accueil
+            </button>
+        </div>
+
+        <div class="page-header">
+            <h1><i class="fas fa-envelope"></i> Gestion des emails</h1>
+            <p>Configuration de l'envoi automatique des rapports par email</p>
+        </div>
+
+        <div class="email-config-section">
+            <h2>Configuration Email</h2>
+            
+            <form id="email-config-form">
+                <div class="form-group">
+                    <label for="config-name">Nom de la configuration :</label>
+                    <input type="text" id="config-name" name="config-name" 
+                           placeholder="Ex: Gmail Principal, Email Technique...">
+                </div>
+
+                <div class="form-group">
+                    <label for="email-address">Adresse email d'envoi :</label>
+                    <input type="email" id="email-address" name="email-address" required 
+                           placeholder="exemple@gmail.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="email-password">Mot de passe de l'application :</label>
+                    <input type="password" id="email-password" name="email-password" required 
+                           placeholder="Mot de passe d'application Gmail">
+                    <small style="color: #666; font-size: 14px; margin-top: 5px; display: block;">
+                        Pour Gmail, utilisez un mot de passe d'application généré dans les paramètres de sécurité
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="email-destinataire">Email destinataire :</label>
+                    <input type="text" id="email-destinataire" name="email-destinataire" 
+                           placeholder="manager@entreprise.com, technicien@entreprise.com">
+                    <small style="color: #666; font-size: 12px; margin-top: 5px; display: block;">
+                        Séparez plusieurs adresses email par des virgules
+                    </small>
+                </div>
+
+                <div class="buttons-container">
+                    <button type="submit" class="btn">
+                        <i class="fas fa-save"></i> <span id="save-btn-text">Sauvegarder la configuration</span>
+                    </button>
+                    
+                    <button type="button" class="btn btn-test" id="test-email-btn">
+                        <i class="fas fa-paper-plane"></i> Envoyer un email de test
+                    </button>
+
+                    <button type="button" class="btn btn-secondary" id="cancel-edit-btn" style="display: none;">
+                        <i class="fas fa-times"></i> Annuler
+                    </button>
+                </div>
+            </form>
+
+            <div id="status-message" class="status-message"></div>
+        </div>
+
+        <div class="configs-list-section">
+            <h2><i class="fas fa-list"></i> Configurations Enregistrées</h2>
+            
+            <div id="configs-list">
+                <div class="empty-configs">
+                    Aucune configuration enregistrée
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let emailConfigs = [];
+        let activeConfigId = null;
+        let editingConfigId = null;
+
+        // Chargement de la page
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadEmailConfigs();
+        });
+
+        // Charger toutes les configurations email
+        async function loadEmailConfigs() {
+            try {
+                const result = await window.electron.invoke('load-email-configs');
+                if (result.success) {
+                    emailConfigs = result.configs || [];
+                    activeConfigId = result.activeConfigId;
+                    displayConfigsList();
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement des configurations:', error);
+                showStatus('Erreur lors du chargement des configurations', 'error');
+            }
+        }
+
+        // Afficher la liste des configurations
+        function displayConfigsList() {
+            const configsList = document.getElementById('configs-list');
+            
+            if (emailConfigs.length === 0) {
+                configsList.innerHTML = '<div class="empty-configs">Aucune configuration enregistrée</div>';
+                return;
+            }
+
+            const configsHTML = emailConfigs.map(config => `
+                <div class="config-item ${config.id === activeConfigId ? 'active' : ''}" data-config-id="${config.id}">
+                    <div class="config-info">
+                        <div class="config-email">
+                            <i class="fas fa-envelope"></i> ${config.nom || config.email.split('@')[0]}
+                        </div>
+                        <div class="config-details">
+                            Email: ${config.email} | 
+                            Destinataire: ${config.destinataire || 'Non défini'} |
+                            ${config.id === activeConfigId ? '<strong>Configuration active</strong>' : 'Configuration inactive'}
+                        </div>
+                    </div>
+                    <div class="config-actions">
+                        ${config.id !== activeConfigId ? `<button class="btn btn-small btn-success" onclick="setActiveConfig('${config.id}')">
+                            <i class="fas fa-check"></i> Activer
+                        </button>` : ''}
+                        <button class="btn btn-small" onclick="editConfig('${config.id}')">
+                            <i class="fas fa-edit"></i> Modifier
+                        </button>
+                        <button class="btn btn-small btn-test" onclick="testConfig('${config.id}')">
+                            <i class="fas fa-paper-plane"></i> Test
+                        </button>
+                        <button class="btn btn-small btn-danger" onclick="deleteConfig('${config.id}')">
+                            <i class="fas fa-trash"></i> Supprimer
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            configsList.innerHTML = configsHTML;
+        }
+
+        // Définir une configuration comme active
+        async function setActiveConfig(configId) {
+            try {
+                const result = await window.electron.invoke('set-active-email-config', configId);
+                if (result.success) {
+                    activeConfigId = configId;
+                    displayConfigsList();
+                    showStatus('Configuration activée avec succès', 'success');
+                } else {
+                    showStatus('Erreur lors de l\'activation: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Erreur lors de l\'activation:', error);
+                showStatus('Erreur lors de l\'activation de la configuration', 'error');
+            }
+        }
+
+        // Modifier une configuration
+        async function editConfig(configId) {
+            try {
+                const result = await window.electron.invoke('load-email-config', configId);
+                if (result.success && result.config) {
+                    const config = result.config;
+                    
+                    // Remplir le formulaire
+                    document.getElementById('config-name').value = config.nom || '';
+                    document.getElementById('email-address').value = config.email || '';
+                    document.getElementById('email-destinataire').value = config.destinataire || '';
+                    document.getElementById('email-password').value = ''; // Ne pas pré-remplir le mot de passe
+                    
+                    // Mode édition
+                    editingConfigId = configId;
+                    document.getElementById('save-btn-text').textContent = 'Mettre à jour la configuration';
+                    document.getElementById('cancel-edit-btn').style.display = 'inline-block';
+                    
+                    showStatus('Modification de la configuration: ' + (config.nom || config.email), 'success');
+                } else {
+                    showStatus('Erreur lors du chargement de la configuration', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement pour modification:', error);
+                showStatus('Erreur lors du chargement de la configuration', 'error');
+            }
+        }
+
+        // Tester une configuration
+        async function testConfig(configId) {
+            try {
+                showStatus('Test en cours...', 'success');
+                const result = await window.electron.invoke('test-email', configId);
+                if (result.success) {
+                    showStatus('Email de test envoyé avec succès!', 'success');
+                } else {
+                    showStatus('Erreur lors du test: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Erreur lors du test:', error);
+                showStatus('Erreur lors du test de la configuration', 'error');
+            }
+        }
+
+        // Supprimer une configuration
+        async function deleteConfig(configId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cette configuration?')) {
+                return;
+            }
+
+            try {
+                const result = await window.electron.invoke('delete-email-config', configId);
+                if (result.success) {
+                    await loadEmailConfigs(); // Recharger la liste
+                    showStatus('Configuration supprimée avec succès', 'success');
+                } else {
+                    showStatus('Erreur lors de la suppression: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Erreur lors de la suppression:', error);
+                showStatus('Erreur lors de la suppression de la configuration', 'error');
+            }
+        }
+
+        // Annuler l'édition
+        document.getElementById('cancel-edit-btn').addEventListener('click', () => {
+            cancelEdit();
+        });
+
+        function cancelEdit() {
+            editingConfigId = null;
+            document.getElementById('email-config-form').reset();
+            document.getElementById('save-btn-text').textContent = 'Sauvegarder la configuration';
+            document.getElementById('cancel-edit-btn').style.display = 'none';
+            showStatus('Édition annulée', 'success');
+        }
+
+        // Sauvegarder la configuration
+        document.getElementById('email-config-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const config = {
+                email: formData.get('email-address'),
+                password: formData.get('email-password'),
+                destinataire: formData.get('email-destinataire'),
+                nom: formData.get('config-name') || formData.get('email-address').split('@')[0]
+            };
+
+            // Vérifier les champs obligatoires
+            if (!config.email || !config.password) {
+                showStatus('L\'adresse email et le mot de passe sont obligatoires', 'error');
+                return;
+            }
+
+            try {
+                const result = await window.electron.invoke('save-email-config', config);
+                if (result.success) {
+                    await loadEmailConfigs(); // Recharger la liste
+                    e.target.reset(); // Vider le formulaire
+                    cancelEdit(); // Sortir du mode édition
+                    showStatus('Configuration sauvegardée avec succès !', 'success');
+                } else {
+                    showStatus('Erreur lors de la sauvegarde: ' + result.error, 'error');
+                }
+            } catch (error) {
+                console.error('Erreur lors de la sauvegarde:', error);
+                showStatus('Erreur lors de la sauvegarde de la configuration', 'error');
+            }
+        });
+
+        // Test d'envoi d'email avec la configuration actuelle du formulaire
+        document.getElementById('test-email-btn').addEventListener('click', async () => {
+            const formData = new FormData(document.getElementById('email-config-form'));
+            const config = {
+                email: formData.get('email-address'),
+                password: formData.get('email-password'),
+                destinataire: formData.get('email-destinataire'),
+                nom: formData.get('config-name') || formData.get('email-address').split('@')[0]
+            };
+
+            // Vérifier que les champs obligatoires sont remplis
+            if (!config.email || !config.password) {
+                showStatus('Veuillez remplir l\'adresse email et le mot de passe', 'error');
+                return;
+            }
+
+            try {
+                showStatus('Envoi de l\'email de test en cours...', 'success');
+                
+                const result = await window.electron.invoke('test-email', config);
+                if (result.success) {
+                    showStatus('Email de test envoyé avec succès !', 'success');
+                    console.log('Email de test envoyé:', result.messageId);
+                } else {
+                    let errorMsg = 'Erreur lors de l\'envoi de l\'email de test: ' + result.error;
+                    if (result.code === 'EAUTH') {
+                        errorMsg += '\n\nVérifiez que vous utilisez un mot de passe d\'application Gmail valide.';
+                    }
+                    showStatus(errorMsg, 'error');
+                }
+            } catch (error) {
+                console.error('Erreur lors de l\'envoi du test:', error);
+                showStatus('Erreur lors de l\'envoi de l\'email de test: ' + error.message, 'error');
+            }
+        });
+
+        // Afficher un message de statut
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status-message');
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message status-${type}`;
+            statusDiv.style.display = 'block';
+            
+            // Masquer le message après 5 secondes
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+    
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run Electron App",
+			"type": "shell",
+			"command": "cd \"c:\\Users\\asow\\Desktop\\Work\\Projets\\Sujets num\\Application de ronde\\Backup\\V2_eelctron__ - Copie 25\" && npm start",
+			"group": "test",
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

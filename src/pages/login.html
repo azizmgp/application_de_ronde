@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="../styles/login.css">
+</head>
+
+<body>
+    <div class="login-page-wrapper">
+        <header class="login-page-header" aria-label="Présentation application">
+            <h1 class="lp-title">Application de ronde</h1>
+            <p class="lp-subtitle">Digitalisez vos rondes</p>
+        </header>
+        <main class="login-main" role="main" aria-labelledby="login-title">
+            <div class="login-card">
+                <div class="login-head">
+                    <div class="login-icon">
+                        <img src="../assets/logo_mgp.png" alt="Logo" width="76" height="66" loading="lazy"
+                            decoding="async" />
+                    </div>
+                    <h2 id="login-title" class="login-title">Connexion</h2>
+                    <p class="login-subtitle">Accès sécurisé à la plateforme</p>
+                </div>
+
+                <!-- Le mode de connexion est désormais automatique (Online avec Fallback Offline) -->
+                <div class="mode-info-container" style="margin-bottom: 20px; text-align: center;">
+                    <p class="mode-description" id="modeDescription" style="font-size: 0.9em; opacity: 0.8;">
+                        Authentification sécurisée (Online / Offline)
+                    </p>
+                </div>
+
+                <form id="loginForm" class="auth-form" autocomplete="off" novalidate>
+                    <div class="form-messages">
+                        <div id="loginError" class="alert alert-error" role="alert"></div>
+                        <div id="loginSuccess" class="alert alert-success" role="status"></div>
+                    </div>
+                    <div class="form-field">
+                        <label for="username">Adresse email</label>
+                        <div class="input-shell simple">
+                            <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
+                                    <path
+                                        d="M2 4a2 2 0 012-2h16a2 2 0 012 2v16a2 2 0 01-2 2H4a2 2 0 01-2-2V4zm2 0v.01L12 13l8-8.99V4H4zm16 2.243l-7.071 7.071a2 2 0 01-2.828 0L4 6.243V20h16V6.243z"
+                                        fill="currentColor" />
+                                </svg></span>
+                            <input type="email" id="username" placeholder="prenom.nom@entreprise.com"
+                                autocomplete="username" required aria-required="true" />
+                        </div>
+                    </div>
+                    <div class="form-field" id="passwordField">
+                        <label for="password">Mot de passe</label>
+                        <div class="input-shell simple">
+                            <span class="input-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none">
+                                    <path
+                                        d="M12 17a2 2 0 100-4 2 2 0 000 4zm6-7V7a6 6 0 10-12 0v3a2 2 0 00-2 2v7a2 2 0 002 2h12a2 2 0 002-2v-7a2 2 0 00-2-2zm-8-3a4 4 0 118 0v3H6V7z"
+                                        fill="currentColor" />
+                                </svg></span>
+                            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password"
+                                required aria-required="true" minlength="4" />
+                            <button type="button" class="toggle-password" tabindex="-1"
+                                aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24" fill="none">
+                                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12zm11 3a3 3 0 100-6 3 3 0 000 6z"
+                                        fill="currentColor" />
+                                </svg></button>
+                        </div>
+                        <div class="field-side-options">
+                            <label class="remember"><input type="checkbox" id="rememberMe"> <span>Se souvenir de
+                                    moi</span></label>
+                        </div>
+                    </div>
+                    <button type="submit" class="auth-btn" id="submitBtn" data-loading="false">
+                        <span class="btn-content" id="submitBtnText">Se connecter</span>
+                        <span class="btn-spinner" aria-hidden="true"></span>
+                    </button>
+                    <div class="login-footer" id="loginFooter">
+                        <p class="login-help">Si vous avez oublié votre mot de passe, <span class="help-link"
+                                id="contactAdmin">contactez l'administrateur</span></p>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+    <script>
+        // Utiliser l'API exposée via contextBridge au lieu de require
+
+        // Variables globales pour éviter les re-renders
+        let isFormSubmitting = false;
+        let lastInputTime = 0;
+        let inputDebounceTimer = null;
+
+        const form = document.getElementById('loginForm');
+        const errorDiv = document.getElementById('loginError');
+        const successDiv = document.getElementById('loginSuccess');
+        const passwordInput = document.getElementById('password');
+        const passwordField = document.getElementById('passwordField');
+        const togglePasswordBtn = document.querySelector('.toggle-password');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitBtnText = document.getElementById('submitBtnText');
+        const rememberCb = document.getElementById('rememberMe');
+        const modeDescription = document.getElementById('modeDescription');
+        const loginFooter = document.getElementById('loginFooter');
+        const loginTitle = document.getElementById('login-title');
+        let passwordVisible = false;
+
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        togglePasswordBtn.addEventListener('click', () => {
+            passwordVisible = !passwordVisible;
+            passwordInput.type = passwordVisible ? 'text' : 'password';
+            togglePasswordBtn.setAttribute('aria-label', passwordVisible ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+            togglePasswordBtn.innerHTML = passwordVisible
+                ? `<svg viewBox='0 0 24 24' fill='none'><path d="M12 5c-7 0-11 7-11 7s4 7 11 7c1.64 0 3.17-.37 4.54-.99l-2.23-2.23A3.99 3.99 0 018 12c0-.73.2-1.41.54-2.01L6.2 7.65C4.34 8.74 2.94 10.2 2 12c0 0 4 7 10 7 1.46 0 2.83-.32 4.05-.84l1.72 1.72 1.41-1.41-15-15-1.41 1.41 3.02 3.02C5.56 10.1 5 11 5 12a7 7 0 0012.9 3.45l1.5 1.5C17.94 18.74 15.07 20 12 20 5 20 1 12.01 1 12s4-8 11-8c2.35 0 4.47.68 6.29 1.64l-1.48 1.48C15.45 6.29 13.79 6 12 6c-1.08 0-2.07.2-2.98.54L11 9.52A3.99 3.99 0 0116 12c0 .89-.29 1.7-.78 2.36l1.51 1.51A7 7 0 0020 12c0-.96-.42-1.84-1.1-2.71l1.49-1.49C21.13 9.02 22 10.42 22 12c0 0-4 7-10 7a9 9 0 01-9-9c0-.99.19-1.93.53-2.79L4.93 5.9C3.8 7.08 3 8.47 3 10c0 0 4-7 9-7 2.04 0 3.94.6 5.58 1.45L17.7 6.33C16.34 5.49 14.72 5 13 5c-1.65 0-3.2.5-4.52 1.3L9.88 7.7A3.99 3.99 0 0116 11c0 .92-.31 1.76-.82 2.44l1.43 1.43A5.97 5.97 0 0018 11a6 6 0 00-6-6 5.96 5.96 0 00-2.9.74l1.42 1.42A3.99 3.99 0 0116 11c0 .92-.31 1.76-.82 2.44l1.43 1.43A5.97 5.97 0 0018 11a6 6 0 00-6-6 5.96 5.96 0 00-2.9.74l1.42 1.42A3.99 3.99 0 0116 11c0 .92-.31 1.76-.82 2.44l1.43 1.43z" fill='currentColor'/></svg>`
+                : `<svg viewBox='0 0 24 24' fill='none'><path d='M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12zm11 3a3 3 0 100-6 3 3 0 000 6z' fill='currentColor'/></svg>`;
+        });
+
+        // Mode sombre retiré
+
+        // Load remembered email
+        const remembered = localStorage.getItem('rememberedEmail');
+        if (remembered) {
+            document.getElementById('username').value = remembered;
+            rememberCb.checked = true;
+        }
+
+        // Optimisation des inputs pour éviter les re-renders
+        const usernameInput = document.getElementById('username');
+        const inputs = [usernameInput, passwordInput];
+
+        inputs.forEach(input => {
+            input.addEventListener('input', () => {
+                // Debounce pour éviter les re-renders constants
+                clearTimeout(inputDebounceTimer);
+                inputDebounceTimer = setTimeout(() => {
+                    lastInputTime = Date.now();
+                }, 100);
+            });
+
+            input.addEventListener('focus', () => {
+                // S'assurer que l'input est focusable
+                input.focus();
+            });
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (isFormSubmitting) return;
+            isFormSubmitting = true;
+
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+
+            if (submitBtn.getAttribute('data-loading') === 'true') {
+                isFormSubmitting = false;
+                return;
+            }
+
+            const username = document.getElementById('username').value.trim();
+            const password = passwordInput.value;
+
+            if (!username || !isValidEmail(username)) {
+                errorDiv.textContent = "Veuillez saisir une adresse e-mail valide.";
+                errorDiv.style.display = 'block';
+                isFormSubmitting = false;
+                return;
+            }
+
+            if (!password || password.length < 4) {
+                errorDiv.textContent = "Veuillez saisir votre mot de passe (min. 4 caractères).";
+                errorDiv.style.display = 'block';
+                isFormSubmitting = false;
+                return;
+            }
+
+            try {
+                submitBtn.setAttribute('data-loading', 'true');
+                submitBtn.classList.add('loading');
+                submitBtnText.textContent = 'Connexion...';
+
+                // Appel au backend unifié (gère Online + Fallback Offline)
+                const result = await window.electron.invoke('login-user', username, password);
+
+                if (result.success) {
+                    const mode = result.isOffline ? 'offline' : 'online';
+                    await window.electron.invoke('set-app-mode', mode);
+
+                    if (result.isOffline) {
+                        successDiv.textContent = "Connexion réussie (Mode Hors-Ligne), redirection...";
+                    } else {
+                        successDiv.textContent = "Connexion réussie, redirection...";
+                        // Précharger en arrière-plan
+                        window.electron.invoke('preload-ronde-types').catch(() => { });
+                    }
+
+                    successDiv.style.display = 'block';
+
+                    if (rememberCb.checked) {
+                        localStorage.setItem('rememberedEmail', username);
+                    } else {
+                        localStorage.removeItem('rememberedEmail');
+                    }
+
+                    localStorage.setItem('user', JSON.stringify(result.user));
+                    localStorage.setItem('app_mode', mode);
+
+                    setTimeout(() => {
+                        window.location = 'page_accueil.html';
+                    }, 800);
+
+                } else {
+                    let msg = result.error || 'Identifiants incorrects.';
+                    if (result.code === 'DB_UNAVAILABLE') {
+                        msg = "Le serveur est injoignable et aucune session locale n'a été trouvée. Une première connexion internet est requise.";
+                    }
+
+                    errorDiv.textContent = msg;
+                    errorDiv.style.display = 'block';
+                    submitBtn.setAttribute('data-loading', 'false');
+                    submitBtn.classList.remove('loading');
+                    submitBtnText.textContent = 'Se connecter';
+                    isFormSubmitting = false;
+                }
+            } catch (err) {
+                console.error('Login error:', err);
+                errorDiv.textContent = "Erreur technique lors de la connexion.";
+                errorDiv.style.display = 'block';
+                submitBtn.setAttribute('data-loading', 'false');
+                submitBtn.classList.remove('loading');
+                submitBtnText.textContent = 'Se connecter';
+                isFormSubmitting = false;
+            }
+        });
+    </script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Gestion des emails - Application de Ronde</title>
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/components.css">
+    <style>
+        /* Variables globales pour cohérence */
+        :root {
+            --primary-color: #4CAF50;
+            --primary-hover: #45a049;
+            --text-color: #333;
+            --light-gray: #F5F5F5;
+            --border-color: #E0E0E0;
+            --card-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            --spacing: 12px;
+            /* Réduit de 16px à 12px */
+            --nav-height: 50px;
+            /* Réduit de 56px à 50px */
+            --nav-bg: var(--primary-color);
+            --border-radius: 6px;
+            --transition: all 0.3s ease;
+        }
+
+        /* Reset et styles de base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light-gray);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            padding-top: var(--nav-height);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            /* Support tactile amélioré */
+            touch-action: manipulation;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        /* Barre de navigation */
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--nav-height);
+            background: var(--nav-bg);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 var(--spacing);
+            box-shadow: var(--card-shadow);
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            /* Réduit de 8px 12px à 6px 10px */
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            /* Réduit de 8px à 6px */
+            font-size: 13px;
+            /* Réduit de 14px à 13px */
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .nav-title {
+            font-size: 1rem;
+            /* Réduit de 1.1rem à 1rem */
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            /* Réduit de 10px à 8px */
+        }
+
+        /* Conteneur principal optimisé avec scroll intelligent */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 8px;
+            /* Réduit de 12px à 8px */
+            min-height: calc(100vh - var(--nav-height));
+            max-height: calc(100vh - var(--nav-height));
+            /* Scroll uniquement si nécessaire */
+            overflow-x: hidden;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(76, 175, 80, 0.2) transparent;
+        }
+
+        /* Layout en deux colonnes optimisé avec scroll intelligent */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing);
+            align-items: flex-start;
+            min-height: calc(100vh - var(--nav-height) - 24px);
+            max-height: calc(100vh - var(--nav-height) - 24px);
+            padding: 8px 0;
+            /* Réduit de 12px à 8px */
+            overflow: visible;
+            /* Laisse les sections gérer leur propre scroll */
+        }
+
+        .config-details-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            /* Réduit de 12px à 8px */
+            max-height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            /* Scrollbar moderne et discrète */
+            scrollbar-width: thin;
+            scrollbar-color: rgba(76, 175, 80, 0.3) transparent;
+        }
+
+        .config-form-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            /* Réduit de 12px à 8px */
+            max-height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            /* Scrollbar moderne et discrète */
+            scrollbar-width: thin;
+            scrollbar-color: rgba(76, 175, 80, 0.3) transparent;
+        }
+
+        /* Cards cohérentes */
+        .card-container {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+        }
+
+        .card-header {
+            background: #f8f9fa;
+            padding: 10px;
+            /* Réduit de 12px à 10px */
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-header h2 {
+            color: var(--text-color);
+            font-size: 1.1rem;
+            /* Réduit de 1.2rem à 1.1rem */
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            /* Réduit de 10px à 8px */
+        }
+
+        .card-content {
+            padding: 10px;
+            /* Réduit de 12px à 10px */
+        }
+
+        /* Statut de la configuration actuelle compact */
+        .config-status {
+            background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+            border: 1px solid #c8e6c9;
+            border-radius: var(--border-radius);
+            padding: 12px;
+            /* Réduit de 16px à 12px */
+            margin-bottom: 8px;
+            /* Réduit de 12px à 8px */
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            /* Réduit de 12px à 8px */
+            font-size: 13px;
+            /* Réduit de 14px à 13px */
+        }
+
+        .config-status.active {
+            border-color: var(--primary-color);
+        }
+
+        .config-status-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            color: var(--text-color);
+            font-size: 16px;
+        }
+
+        .config-status .status-icon {
+            color: var(--primary-color);
+            font-size: 18px;
+        }
+
+        .config-details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            /* Réduit de 16px à 8px */
+            margin-top: 4px;
+            /* Réduit de 8px à 4px */
+        }
+
+        .config-detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            /* Réduit de 4px à 2px */
+        }
+
+        .config-detail-label {
+            font-weight: 500;
+            color: #666;
+            font-size: 11px;
+            /* Réduit de 12px à 11px */
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            /* Réduit de 0.5px à 0.3px */
+        }
+
+        .config-detail-value {
+            color: var(--text-color);
+            font-size: 13px;
+            /* Réduit de 14px à 13px */
+            word-break: break-all;
+        }
+
+        .config-detail-value.email {
+            color: #2196F3;
+            font-weight: 500;
+        }
+
+        .config-detail-value.destinataire {
+            color: #FF9800;
+            line-height: 1.4;
+        }
+
+        .config-detail-value.provider {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .no-config-message {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 20px;
+        }
+
+        /* Sélecteur de provider email compact */
+        .provider-selector {
+            display: flex;
+            gap: 6px;
+            /* Réduit de 8px à 6px */
+            margin-bottom: 10px;
+            /* Réduit de 16px à 10px */
+        }
+
+        .provider-option {
+            flex: 1;
+            padding: 10px;
+            /* Réduit de 12px à 10px */
+            border: 2px solid #e0e0e0;
+            border-radius: var(--border-radius);
+            background: white;
+            cursor: pointer;
+            transition: var(--transition);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            /* Réduit de 8px à 6px */
+        }
+
+        .provider-option:hover,
+        .provider-option:focus {
+            border-color: var(--primary-color);
+            background: #f8f9fa;
+            outline: none;
+        }
+
+        /* Amélioration pour les appareils tactiles */
+        @media (hover: none) and (pointer: coarse) {
+            .provider-option:hover {
+                border-color: #e0e0e0;
+                background: white;
+            }
+
+            .provider-option:active {
+                border-color: var(--primary-color);
+                background: #f8f9fa;
+                transform: scale(0.98);
+            }
+
+            /* Scrollbars plus discrètes sur tactile */
+            .config-details-section::-webkit-scrollbar,
+            .config-form-section::-webkit-scrollbar,
+            .container::-webkit-scrollbar {
+                width: 2px;
+            }
+
+            .config-details-section::-webkit-scrollbar-thumb,
+            .config-form-section::-webkit-scrollbar-thumb,
+            .container::-webkit-scrollbar-thumb {
+                background: rgba(76, 175, 80, 0.1);
+            }
+
+            /* Masquer complètement les scrollbars lors de l'inactivité */
+            .config-details-section:not(:hover)::-webkit-scrollbar,
+            .config-form-section:not(:hover)::-webkit-scrollbar {
+                width: 0px;
+                opacity: 0;
+            }
+        }
+
+        .provider-option.selected {
+            border-color: var(--primary-color);
+            background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+            color: var(--primary-color);
+        }
+
+        .provider-option .provider-icon {
+            font-size: 20px;
+            /* Réduit de 24px à 20px */
+        }
+
+        .provider-option .provider-name {
+            font-weight: 500;
+            font-size: 13px;
+            /* Réduit de 14px à 13px */
+        }
+
+        .provider-option .provider-description {
+            font-size: 10px;
+            /* Réduit de 11px à 10px */
+            color: #666;
+            margin-top: 2px;
+            /* Réduit de 4px à 2px */
+        }
+
+        /* Instructions dynamiques compactes */
+        .provider-instructions {
+            background: #f8f9fa;
+            border-left: 4px solid var(--primary-color);
+            padding: 8px 12px;
+            /* Réduit de 12px 16px à 8px 12px */
+            margin-bottom: 10px;
+            /* Réduit de 16px à 10px */
+            border-radius: 0 var(--border-radius) var(--border-radius) 0;
+            font-size: 12px;
+            /* Réduit de 13px à 12px */
+            line-height: 1.3;
+            /* Réduit de 1.4 à 1.3 */
+        }
+
+        .provider-instructions .instruction-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            /* Réduit de 8px à 4px */
+            color: var(--text-color);
+        }
+
+        .provider-instructions .instruction-text {
+            color: #666;
+        }
+
+        .configs-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .configs-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: calc(100vh - 180px);
+        }
+
+        .configs-header {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            padding: var(--spacing);
+            border-bottom: none;
+        }
+
+        .configs-header h2 {
+            color: white;
+            margin: 0;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Liste des configurations améliorée */
+        .config-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .config-item:last-child {
+            border-bottom: none;
+        }
+
+        .config-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .config-item.active {
+            background: linear-gradient(90deg, #e8f5e9, #f1f8e9);
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .config-item.active::before {
+            content: '★';
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            color: #FFD700;
+            font-size: 14px;
+        }
+
+        .config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .config-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .config-name {
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 4px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .config-email {
+            font-size: 12px;
+            color: #2196F3;
+            margin-bottom: 2px;
+            word-break: break-all;
+        }
+
+        .config-destinataire {
+            font-size: 11px;
+            color: #FF9800;
+            margin-bottom: 4px;
+            line-height: 1.4;
+            max-height: none;
+            /* Permettre l'expansion */
+            overflow: visible;
+            /* Afficher tout le contenu */
+        }
+
+        .config-date {
+            font-size: 10px;
+            color: #999;
+        }
+
+        .config-actions {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .config-actions .btn {
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+        }
+
+        .empty-configs {
+            text-align: center;
+            color: #999;
+            font-style: italic;
+            padding: 40px 16px;
+            background: #fafafa;
+            border-radius: var(--border-radius);
+            margin: 16px;
+        }
+
+        .empty-configs i {
+            display: block;
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            opacity: 0.3;
+            color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 8px;
+            /* Réduit de 12px à 8px */
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 4px;
+            /* Réduit de 6px à 4px */
+            font-weight: 500;
+            color: var(--text-color);
+            font-size: 13px;
+            /* Réduit de 14px à 13px */
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 10px;
+            /* Réduit de 10px 12px à 8px 10px */
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            font-size: 13px;
+            /* Réduit de 14px à 13px */
+            transition: var(--transition);
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2);
+        }
+
+        .form-group small {
+            color: #666;
+            font-size: 11px;
+            /* Réduit de 12px à 11px */
+            margin-top: 2px;
+            /* Réduit de 4px à 2px */
+            display: block;
+        }
+
+        /* Boutons compacts */
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            /* Réduit de 10px 16px à 8px 12px */
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 13px;
+            /* Réduit de 14px à 13px */
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            /* Réduit de 8px à 6px */
+        }
+
+        .btn:hover,
+        .btn:focus {
+            background: var(--primary-hover);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.3);
+        }
+
+        /* Boutons tactiles améliorés */
+        @media (hover: none) and (pointer: coarse) {
+            .btn {
+                min-height: 44px;
+                /* Taille tactile recommandée */
+                padding: 10px 12px;
+            }
+
+            .btn:hover {
+                background: var(--primary-color);
+                box-shadow: none;
+            }
+
+            .btn:active {
+                background: var(--primary-hover);
+                transform: scale(0.98);
+            }
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-test {
+            background: #17a2b8;
+        }
+
+        .btn-test:hover {
+            background: #138496;
+        }
+
+        .btn-small {
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-success {
+            background: #28a745;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .buttons-container {
+            display: flex;
+            gap: 8px;
+            /* Réduit de 10px à 8px */
+            margin-top: 8px;
+            /* Réduit de 12px à 8px */
+            flex-wrap: wrap;
+        }
+
+        /* Formulaire cohérent */
+        .status-message {
+            padding: 8px 12px;
+            /* Réduit de 12px 16px à 8px 12px */
+            border-radius: var(--border-radius);
+            margin-top: 8px;
+            /* Réduit de 12px à 8px */
+            display: none;
+            font-size: 13px;
+            /* Réduit de 14px à 13px */
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border-left: 4px solid #28a745;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-left: 4px solid #dc3545;
+        }
+
+        /* Responsive design amélioré */
+
+        /* Très petits écrans (mobiles portrait) */
+        @media (max-width: 480px) {
+            :root {
+                --spacing: 8px;
+                --nav-height: 45px;
+            }
+
+            .container {
+                padding: 4px;
+                height: calc(100vh - var(--nav-height));
+            }
+
+            .main-layout {
+                grid-template-columns: 1fr;
+                gap: 6px;
+                padding: 4px 0;
+            }
+
+            .nav-btn span {
+                display: none;
+            }
+
+            .nav-title {
+                font-size: 0.9rem;
+            }
+
+            .card-header {
+                padding: 8px;
+            }
+
+            .card-content {
+                padding: 8px;
+            }
+
+            .config-status {
+                padding: 8px;
+                text-align: center;
+            }
+
+            .config-details-grid {
+                grid-template-columns: 1fr;
+                gap: 6px;
+            }
+
+            .provider-selector {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .provider-option {
+                padding: 8px;
+            }
+
+            .provider-option .provider-icon {
+                font-size: 18px;
+            }
+
+            .form-group {
+                margin-bottom: 6px;
+            }
+
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                padding: 6px 8px;
+                font-size: 12px;
+            }
+
+            .buttons-container {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+                padding: 10px;
+                font-size: 12px;
+            }
+        }
+
+        /* Petits écrans (mobiles paysage et petites tablettes) */
+        @media (min-width: 481px) and (max-width: 768px) {
+            :root {
+                --spacing: 10px;
+                --nav-height: 48px;
+            }
+
+            .container {
+                padding: 6px;
+            }
+
+            .main-layout {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .nav-btn span {
+                display: none;
+            }
+
+            .config-status {
+                text-align: center;
+            }
+
+            .config-details-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            .provider-selector {
+                flex-direction: row;
+                gap: 6px;
+            }
+
+            .buttons-container {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: space-between;
+            }
+
+            .btn {
+                flex: 1;
+                min-width: 120px;
+            }
+        }
+
+        /* Tablettes */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .container {
+                padding: 8px;
+                max-width: 100%;
+            }
+
+            .main-layout {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .config-details-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .provider-selector {
+                flex-direction: row;
+            }
+
+            .buttons-container {
+                flex-direction: row;
+                justify-content: flex-start;
+            }
+        }
+
+        /* Écrans moyens (laptops) */
+        @media (min-width: 1025px) and (max-width: 1366px) {
+            .container {
+                max-width: 1200px;
+                padding: 10px;
+            }
+
+            .main-layout {
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+        }
+
+        /* Grands écrans (desktops) */
+        @media (min-width: 1367px) {
+            .container {
+                max-width: 1400px;
+                padding: 12px;
+            }
+
+            .main-layout {
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+        }
+
+        /* Orientation paysage pour mobiles */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .main-layout {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            .config-details-section,
+            .config-form-section {
+                max-height: calc(100vh - var(--nav-height) - 20px);
+            }
+        }
+
+        /* Ajustements pour très hautes résolutions */
+        @media (min-height: 1200px) {
+            .main-layout {
+                align-items: flex-start;
+                justify-content: center;
+            }
+
+            .config-details-section,
+            .config-form-section {
+                max-height: 80vh;
+            }
+        }
+
+        /* Ajustements pour écrans très larges */
+        @media (min-width: 1600px) {
+            .container {
+                max-width: 1600px;
+            }
+
+            .main-layout {
+                grid-template-columns: 1fr 1fr;
+                gap: 20px;
+                max-width: 1400px;
+                margin: 0 auto;
+            }
+        }
+
+        /* Ajustements pour écrans haute densité (Retina) */
+        @media (-webkit-min-device-pixel-ratio: 2),
+        (min-resolution: 192dpi) {
+            .card-container {
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+            }
+
+            .config-status {
+                border-width: 0.5px;
+            }
+
+            .provider-option {
+                border-width: 1.5px;
+            }
+        }
+
+        /* Mode sombre (si supporté par le système) */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --text-color: #e0e0e0;
+                --light-gray: #1a1a1a;
+                --border-color: #333;
+            }
+
+            body {
+                background-color: var(--light-gray);
+                color: var(--text-color);
+            }
+
+            .card-container {
+                background: #2d2d2d;
+                border: 1px solid var(--border-color);
+            }
+
+            .card-header {
+                background: #333;
+                border-bottom-color: var(--border-color);
+            }
+
+            .form-group input,
+            .form-group select,
+            .form-group textarea {
+                background: #333;
+                border-color: var(--border-color);
+                color: var(--text-color);
+            }
+
+            .provider-option {
+                background: #2d2d2d;
+                border-color: var(--border-color);
+                color: var(--text-color);
+            }
+
+
+
+
+
+
+        }
+
+        /* Réduction de mouvement pour l'accessibilité */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Styles modernes pour les scrollbars */
+
+        /* Scrollbars WebKit (Chrome, Safari, Edge) */
+        .config-details-section::-webkit-scrollbar,
+        .config-form-section::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .config-details-section::-webkit-scrollbar-track,
+        .config-form-section::-webkit-scrollbar-track {
+            background: transparent;
+            border-radius: 3px;
+        }
+
+        .config-details-section::-webkit-scrollbar-thumb,
+        .config-form-section::-webkit-scrollbar-thumb {
+            background: rgba(76, 175, 80, 0.3);
+            border-radius: 3px;
+            transition: background 0.3s ease;
+        }
+
+        .config-details-section::-webkit-scrollbar-thumb:hover,
+        .config-form-section::-webkit-scrollbar-thumb:hover {
+            background: rgba(76, 175, 80, 0.5);
+        }
+
+        .config-details-section::-webkit-scrollbar-thumb:active,
+        .config-form-section::-webkit-scrollbar-thumb:active {
+            background: rgba(76, 175, 80, 0.7);
+        }
+
+        /* Masquer les scrollbars sur les éléments qui n'en ont pas besoin */
+        .config-details-section::-webkit-scrollbar-corner,
+        .config-form-section::-webkit-scrollbar-corner {
+            background: transparent;
+        }
+
+        /* Scrollbar horizontale (ne devrait pas être nécessaire mais au cas où) */
+        .config-details-section::-webkit-scrollbar:horizontal,
+        .config-form-section::-webkit-scrollbar:horizontal {
+            display: none;
+        }
+
+        /* Styles pour container principal - scroll global si nécessaire */
+        .container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .container::-webkit-scrollbar-thumb {
+            background: rgba(76, 175, 80, 0.2);
+            border-radius: 4px;
+            transition: background 0.3s ease;
+        }
+
+        .container::-webkit-scrollbar-thumb:hover {
+            background: rgba(76, 175, 80, 0.4);
+        }
+
+        /* Responsive : ajustement des scrollbars sur mobile */
+        @media (max-width: 768px) {
+
+            /* Scrollbars plus petites sur mobile */
+            .config-details-section::-webkit-scrollbar,
+            .config-form-section::-webkit-scrollbar {
+                width: 4px;
+            }
+
+            .container::-webkit-scrollbar {
+                width: 6px;
+            }
+
+            /* Masquer complètement sur très petits écrans si désiré */
+            @media (max-width: 480px) {
+
+                .config-details-section::-webkit-scrollbar,
+                .config-form-section::-webkit-scrollbar,
+                .container::-webkit-scrollbar {
+                    width: 3px;
+                }
+
+                .config-details-section::-webkit-scrollbar-thumb,
+                .config-form-section::-webkit-scrollbar-thumb,
+                .container::-webkit-scrollbar-thumb {
+                    background: rgba(76, 175, 80, 0.2);
+                }
+            }
+        }
+
+        /* Mode sombre : ajustement des scrollbars */
+        @media (prefers-color-scheme: dark) {
+
+            .config-details-section::-webkit-scrollbar-thumb,
+            .config-form-section::-webkit-scrollbar-thumb,
+            .container::-webkit-scrollbar-thumb {
+                background: rgba(255, 255, 255, 0.2);
+            }
+
+            .config-details-section::-webkit-scrollbar-thumb:hover,
+            .config-form-section::-webkit-scrollbar-thumb:hover,
+            .container::-webkit-scrollbar-thumb:hover {
+                background: rgba(255, 255, 255, 0.3);
+            }
+
+            .config-details-section,
+            .config-form-section {
+                scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+            }
+
+            .container {
+                scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
+            }
+        }
+
+        /* Styles pour l'historique des emails */
+        .email-history-list {
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(76, 175, 80, 0.3) transparent;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+
+        .email-history-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .email-history-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .email-history-list::-webkit-scrollbar-thumb {
+            background: rgba(76, 175, 80, 0.6);
+            border-radius: 4px;
+        }
+
+        .email-history-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(76, 175, 80, 0.8);
+        }
+
+        .email-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            transition: background-color 0.2s ease;
+            gap: 12px;
+        }
+
+        .email-item:last-child {
+            border-bottom: none;
+        }
+
+        .email-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .email-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .email-subject {
+            font-weight: 600;
+            color: var(--text-color);
+            font-size: 14px;
+            margin-bottom: 4px;
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .email-details {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            font-size: 11px;
+            color: #666;
+        }
+
+        .email-to {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .email-to i {
+            color: #2196F3;
+            font-size: 10px;
+        }
+
+        .email-date {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .email-date i {
+            color: #999;
+            font-size: 10px;
+        }
+
+        .email-ronde {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .email-ronde i {
+            color: var(--primary-color);
+            font-size: 10px;
+        }
+
+        .email-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 70px;
+            height: 24px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .email-status.success {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .email-status.error {
+            background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .email-status.pending {
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .no-emails-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-style: italic;
+        }
+
+        .no-emails-message i {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            opacity: 0.3;
+            color: var(--primary-color);
+            display: block;
+        }
+
+        .no-emails-message p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        /* Responsive pour l'historique */
+        @media (max-width: 768px) {
+            .email-item {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+
+            .email-status {
+                align-self: flex-start;
+                min-width: auto;
+                width: fit-content;
+            }
+
+            .email-history-list {
+                max-height: 250px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .email-item {
+                padding: 8px;
+            }
+
+            .email-subject {
+                font-size: 12px;
+            }
+
+            .email-details {
+                font-size: 10px;
+            }
+
+            .email-history-list {
+                max-height: 200px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Barre de navigation -->
+    <div class="top-nav">
+        <button class="nav-btn" onclick="window.location.href='page_accueil.html'" title="Retour">
+            <i class="fas fa-arrow-left"></i>
+            <span>Retour</span>
+        </button>
+        <h1 class="nav-title">
+            <i class="fas fa-envelope"></i>
+            Configuration des Emails
+        </h1>
+        <button class="nav-btn" onclick="window.location.href='page_accueil.html'" title="Accueil">
+            <i class="fas fa-home"></i>
+            <span>Accueil</span>
+        </button>
+    </div>
+
+    <!-- Conteneur principal -->
+    <div class="container">
+        <div class="main-layout">
+            <!-- Colonne gauche : Détails de la configuration actuelle -->
+            <div class="config-details-section">
+                <!-- Statut de la configuration actuelle détaillé -->
+                <div id="current-config-status" class="config-status" style="display: none;">
+                    <div class="config-status-header">
+                        <i class="fas fa-star status-icon"></i>
+                        <span>Configuration actuelle</span>
+                    </div>
+
+                    <div class="config-details-grid">
+                        <div class="config-detail-item">
+                            <div class="config-detail-label">Nom de la configuration</div>
+                            <div class="config-detail-value" id="status-name">-</div>
+                        </div>
+
+                        <div class="config-detail-item">
+                            <div class="config-detail-label">Provider Email</div>
+                            <div class="config-detail-value provider" id="status-provider">-</div>
+                        </div>
+
+                        <div class="config-detail-item">
+                            <div class="config-detail-label">Adresse d'envoi</div>
+                            <div class="config-detail-value email" id="status-email">-</div>
+                        </div>
+
+                        <div class="config-detail-item">
+                            <div class="config-detail-label">Dernière modification</div>
+                            <div class="config-detail-value" id="status-date">-</div>
+                        </div>
+
+                        <div class="config-detail-item" style="grid-column: 1 / -1;">
+                            <div class="config-detail-label">Destinataires</div>
+                            <div class="config-detail-value destinataire" id="status-destinataires">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Message si aucune configuration -->
+                <div id="no-config-message" class="config-status no-config-message" style="display: none;">
+                    <i class="fas fa-info-circle status-icon"></i>
+                    Aucune configuration email trouvée. Créez-en une nouvelle dans la colonne de droite.
+                </div>
+
+
+            </div>
+
+            <!-- Colonne droite : Formulaire de configuration -->
+            <div class="config-form-section">
+                <!-- Card de configuration -->
+                <div class="card-container">
+                    <div class="card-header">
+                        <h2><i class="fas fa-cog"></i> Configuration Email</h2>
+                    </div>
+                    <div class="card-content">
+                        <form id="email-config-form">
+                            <!-- Sélecteur de provider -->
+                            <div class="form-group">
+                                <label>Choisissez votre fournisseur email</label>
+                                <div class="provider-selector">
+                                    <div class="provider-option" data-provider="gmail">
+                                        <i class="fab fa-google provider-icon"></i>
+                                        <div class="provider-name">Gmail</div>
+                                        <div class="provider-description">Google Mail</div>
+                                    </div>
+                                    <div class="provider-option" data-provider="outlook">
+                                        <i class="fab fa-microsoft provider-icon"></i>
+                                        <div class="provider-name">Outlook</div>
+                                        <div class="provider-description">Microsoft 365</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Instructions dynamiques -->
+                            <div id="provider-instructions" class="provider-instructions" style="display: none;">
+                                <div class="instruction-title">Instructions pour <span id="provider-name"></span></div>
+                                <div class="instruction-text" id="provider-text"></div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="config-name">Nom de la configuration</label>
+                                <input type="text" id="config-name" name="config-name"
+                                    placeholder="Ex: Gmail Principal, Email Technique...">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email-address">Adresse email d'envoi</label>
+                                <input type="email" id="email-address" name="email-address" required
+                                    placeholder="exemple@gmail.com">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email-password" id="password-label">Mot de passe de l'application</label>
+                                <input type="password" id="email-password" name="email-password" required
+                                    placeholder="Mot de passe d'application">
+                                <small id="password-help">Utilisez un mot de passe d'application sécurisé</small>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="email-destinataire">Email destinataire par défaut (Optionnel)</label>
+                                <input type="text" id="email-destinataire" name="email-destinataire"
+                                    placeholder="Laisser vide pour saisir lors de l'envoi">
+                                <small>Si vide, l'email sera demandé à chaque envoi de rapport.</small>
+                            </div>
+
+                            <div class="buttons-container">
+                                <button type="submit" class="btn">
+                                    <i class="fas fa-save"></i> <span id="save-btn-text">Sauvegarder</span>
+                                </button>
+
+                                <button type="button" class="btn btn-test" id="test-email-btn">
+                                    <i class="fas fa-paper-plane"></i> Test Email
+                                </button>
+
+                                <button type="button" class="btn btn-secondary" id="reset-btn">
+                                    <i class="fas fa-refresh"></i> Réinitialiser
+                                </button>
+                            </div>
+                        </form>
+
+                        <div id="status-message" class="status-message"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Historique des Emails (ajoutée) -->
+    <div class="container" style="margin-top: 24px;">
+        <div class="card-container" style="width:100%;">
+            <div class="card-header">
+                <h2><i class="fas fa-history"></i> Historique des Emails</h2>
+            </div>
+            <div class="card-content">
+                <div id="no-emails-message" class="no-emails-message">
+                    <i class="fas fa-inbox"></i>
+                    <p>Aucun email encore envoyé.</p>
+                </div>
+                <div id="email-history-list" class="email-history-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sandbox wrapper
+        const invoke = (ch, ...args) => (window.electron && window.electron.invoke) ? window.electron.invoke(ch, ...args) : Promise.reject(new Error('IPC indisponible'));
+        let currentConfig = null;
+        let selectedProvider = 'gmail'; // Provider par défaut
+
+        // Variables globales pour éviter les re-renders
+        let isFormSubmitting = false;
+        let inputDebounceTimer = null;
+
+        // Instructions pour chaque provider
+        const providerInstructions = {
+            gmail: {
+                name: 'Gmail',
+                text: 'Pour Gmail, vous devez activer la validation en 2 étapes et générer un mot de passe d\'application dans Compte Google > Sécurité > Mots de passe d\'application.',
+                passwordLabel: 'Mot de passe d\'application Gmail',
+                passwordHelp: 'Généré dans les paramètres de sécurité Google'
+            },
+            outlook: {
+                name: 'Outlook / Microsoft 365',
+                text: 'Pour Outlook/Microsoft 365, utilisez votre mot de passe de compte Microsoft ou créez un mot de passe d\'application si vous avez activé l\'authentification multifacteur.',
+                passwordLabel: 'Mot de passe Microsoft',
+                passwordHelp: 'Votre mot de passe Microsoft 365 ou mot de passe d\'application'
+            }
+        };
+
+        // Charger la configuration au démarrage
+        loadCurrentConfiguration();
+
+        // Gestionnaires d'événements
+        document.getElementById('email-config-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            // Protection contre les soumissions multiples
+            if (isFormSubmitting) return;
+            isFormSubmitting = true;
+
+            saveConfiguration();
+        });
+
+        document.getElementById('test-email-btn').addEventListener('click', function () {
+            testEmail();
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', function () {
+            if (confirm('Êtes-vous sûr de vouloir réinitialiser le formulaire ?')) {
+                resetForm();
+            }
+        });
+
+        // Gestionnaire pour les options de provider
+        document.querySelectorAll('.provider-option').forEach(option => {
+            option.addEventListener('click', function () {
+                selectProvider(this.dataset.provider);
+            });
+        });
+
+        // Optimisation des inputs pour éviter les re-renders
+        const emailInputs = [
+            'config-name',
+            'email-address',
+            'email-password',
+            'email-destinataire'
+        ];
+
+        emailInputs.forEach(inputId => {
+            const input = document.getElementById(inputId);
+            if (input) {
+                input.addEventListener('input', () => {
+                    // Debounce pour éviter les re-renders constants
+                    clearTimeout(inputDebounceTimer);
+                    inputDebounceTimer = setTimeout(() => {
+                        // Logique de validation si nécessaire
+                    }, 100);
+                });
+
+                input.addEventListener('focus', () => {
+                    // S'assurer que l'input est focusable
+                    input.focus();
+                });
+            }
+        });
+
+        function selectProvider(provider) {
+            selectedProvider = provider;
+
+            // Mettre à jour l'apparence des options
+            document.querySelectorAll('.provider-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            document.querySelector(`[data-provider="${provider}"]`).classList.add('selected');
+
+            // Afficher les instructions
+            const instructions = providerInstructions[provider];
+            document.getElementById('provider-instructions').style.display = 'block';
+            document.getElementById('provider-name').textContent = instructions.name;
+            document.getElementById('provider-text').textContent = instructions.text;
+
+            // Mettre à jour les labels et placeholders
+            document.getElementById('password-label').textContent = instructions.passwordLabel;
+            document.getElementById('password-help').textContent = instructions.passwordHelp;
+
+            // Mettre à jour le placeholder de l'email selon le provider
+            const emailInput = document.getElementById('email-address');
+            if (provider === 'gmail') {
+                emailInput.placeholder = 'exemple@gmail.com';
+            } else if (provider === 'outlook') {
+                emailInput.placeholder = 'exemple@outlook.com ou exemple@votre-domaine.com';
+            }
+        }
+
+        function saveConfiguration() {
+            const name = document.getElementById('config-name').value;
+            const emailAddress = document.getElementById('email-address').value;
+            const password = document.getElementById('email-password').value;
+            const destinataire = document.getElementById('email-destinataire').value;
+
+            if (!name || !emailAddress || !password) {
+                showMessage('Veuillez remplir tous les champs obligatoires.', 'error');
+                isFormSubmitting = false;
+                return;
+            }
+
+            const config = {
+                name: name,
+                email: emailAddress,
+                password: password,
+                destinataire: destinataire,
+                provider: selectedProvider
+            };
+
+            // Logs de debug supprimés pour éviter les re-renders
+
+            // Si on a une configuration existante, on la met à jour
+            if (currentConfig && currentConfig.id) {
+                config.id = currentConfig.id;
+                config.isEdit = true;
+                // Logs de debug supprimés pour éviter les re-renders
+            } else {
+                // Logs de debug supprimés pour éviter les re-renders
+            }
+
+            invoke('save-email-config', config).then(response => {
+                // Logs de debug supprimés pour éviter les re-renders
+                if (response.success) {
+                    showMessage(response.message || 'Configuration sauvegardée avec succès!', 'success');
+
+                    // Utiliser directement la configuration retournée par le backend
+                    if (response.config) {
+                        // Logs de debug supprimés pour éviter les re-renders
+                        currentConfig = response.config;
+                        displayCurrentConfiguration(currentConfig);
+                    } else {
+                        // Fallback: recharger depuis la BDD
+                        setTimeout(() => {
+                            // Logs de debug supprimés pour éviter les re-renders
+                            loadCurrentConfiguration();
+                        }, 500);
+                    }
+                } else {
+                    showMessage('Erreur lors de la sauvegarde: ' + response.error, 'error');
+                }
+                isFormSubmitting = false;
+            }).catch(error => {
+                // Logs de debug supprimés pour éviter les re-renders
+                showMessage('Erreur lors de la sauvegarde: ' + error.message, 'error');
+                isFormSubmitting = false;
+            });
+        }
+
+        function testEmail() {
+            const emailAddress = document.getElementById('email-address').value;
+            const password = document.getElementById('email-password').value;
+            const destinataire = document.getElementById('email-destinataire').value || emailAddress;
+
+            if (!emailAddress || !password) {
+                showMessage('Veuillez remplir l\'adresse email et le mot de passe pour le test.', 'error');
+                return;
+            }
+
+            const testConfig = {
+                email: emailAddress,
+                password: password,
+                destinataire: destinataire
+            };
+
+            invoke('test-email', testConfig).then(() => {
+                showMessage('Email de test envoyé avec succès!', 'success');
+
+                // Ajouter à l'historique
+                addEmailToHistory({
+                    subject: 'Test de Configuration Email',
+                    to: destinataire,
+                    status: 'success'
+                });
+            }).catch(error => {
+                showMessage('Erreur lors de l\'envoi: ' + error.message, 'error');
+
+                // Ajouter à l'historique même en cas d'erreur
+                addEmailToHistory({
+                    subject: 'Test de Configuration Email (Échec)',
+                    to: destinataire,
+                    status: 'error'
+                });
+            });
+        }
+
+        function loadCurrentConfiguration() {
+            // Logs de debug supprimés pour éviter les re-renders
+            invoke('load-email-configs').then(response => {
+                // Logs de debug supprimés pour éviter les re-renders
+                if (response.success && response.configs && response.configs.length > 0) {
+                    // Prendre la première configuration (ou l'active)
+                    const previousConfig = currentConfig;
+                    currentConfig = response.configs.find(c => c.actif) || response.configs[0];
+                    // Logs de debug supprimés pour éviter les re-renders
+                    displayCurrentConfiguration(currentConfig);
+                } else {
+                    currentConfig = null;
+                    hideConfigurationStatus();
+                    showNoConfigMessage();
+                    resetForm();
+                }
+            }).catch(error => {
+                // Logs de debug supprimés pour éviter les re-renders
+                showMessage('Erreur lors du chargement de la configuration: ' + error.message, 'error');
+            });
+        }
+
+        function displayCurrentConfiguration(config) {
+            // Logs de debug supprimés pour éviter les re-renders
+
+            if (config) {
+                // Afficher les détails complets
+                document.getElementById('current-config-status').style.display = 'block';
+                document.getElementById('no-config-message').style.display = 'none';
+
+                // Forcer la mise à jour en vidant d'abord les champs
+                document.getElementById('status-name').textContent = '';
+                document.getElementById('status-provider').textContent = '';
+                document.getElementById('status-email').textContent = '';
+                document.getElementById('status-date').textContent = '';
+                document.getElementById('status-destinataires').textContent = '';
+
+                // Petit délai pour forcer le rafraîchissement
+                setTimeout(() => {
+                    // Remplir tous les détails
+                    document.getElementById('status-name').textContent = config.name || 'Sans nom';
+                    document.getElementById('status-provider').textContent =
+                        (config.provider || 'gmail').toUpperCase();
+                    document.getElementById('status-email').textContent = config.email || 'N/A';
+
+                    // Formater la date plus explicitement
+                    let dateText = 'N/A';
+                    if (config.dateModification) {
+                        const date = new Date(config.dateModification);
+                        dateText = date.toLocaleDateString('fr-FR') + ' à ' + date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                    }
+                    document.getElementById('status-date').textContent = dateText;
+                    document.getElementById('status-destinataires').textContent =
+                        config.destinataire || 'Aucun destinataire configuré';
+                }, 50);
+
+                // Remplir le formulaire
+                document.getElementById('config-name').value = config.name || '';
+                document.getElementById('email-address').value = config.email || '';
+                document.getElementById('email-password').value = config.password || '';
+                document.getElementById('email-destinataire').value = config.destinataire || '';
+
+                // Sélectionner le bon provider
+                const provider = config.provider || 'gmail';
+                selectProvider(provider);
+
+                document.getElementById('save-btn-text').textContent = 'Mettre à jour';
+
+                console.log('[FRONTEND] Configuration affichée - ID:', config.id, 'Name:', config.name, 'Date:', config.dateModification);
+            } else {
+                console.log('[FRONTEND] Aucune configuration à afficher');
+            }
+        }
+
+        function hideConfigurationStatus() {
+            document.getElementById('current-config-status').style.display = 'none';
+        }
+
+        function showNoConfigMessage() {
+            document.getElementById('no-config-message').style.display = 'block';
+        }
+
+        function resetForm() {
+            currentConfig = null;
+            document.getElementById('email-config-form').reset();
+            document.getElementById('save-btn-text').textContent = 'Sauvegarder';
+            hideConfigurationStatus();
+            showNoConfigMessage();
+
+            // Réinitialiser au provider par défaut
+            selectProvider('gmail');
+        }
+
+        function showMessage(message, type) {
+            const statusDiv = document.getElementById('status-message');
+            statusDiv.textContent = message;
+            statusDiv.className = `status-message status-${type}`;
+            statusDiv.style.display = 'block';
+
+            setTimeout(() => {
+                statusDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Initialiser le provider par défaut au chargement
+        document.addEventListener('DOMContentLoaded', function () {
+            selectProvider('gmail');
+        });
+
+        // Utilitaire : échapper le HTML pour éviter XSS / erreurs d'injection dans l'historique
+        function escapeHtml(str) {
+            if (str == null) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+
+
+
+
+
+
+
+
+        // Fonction pour ajouter un nouvel email à l'historique (appelée après envoi)
+        function addEmailToHistory(emailData) {
+            console.log('[FRONTEND] Ajout d\'un email à l\'historique:', emailData);
+
+            const email = {
+                id: Date.now(),
+                subject: emailData.subject || `Rapport de Ronde ${emailData.rondeId || 'XXX'} - ${new Date().toLocaleDateString('fr-FR')}`,
+                to: emailData.to || 'destinataire@exemple.com',
+                date: new Date(),
+                status: emailData.status || 'success',
+                rondeId: emailData.rondeId,
+                typeRonde: emailData.typeRonde || 'Type de ronde',
+                operateur: emailData.operateur || 'Opérateur'
+            };
+
+            // Sauvegarder dans localStorage
+            let emailHistory = JSON.parse(localStorage.getItem('emailHistory') || '[]');
+            emailHistory.unshift(email); // Ajouter au début
+            emailHistory = emailHistory.slice(0, 20); // Garder seulement 20 derniers
+            localStorage.setItem('emailHistory', JSON.stringify(emailHistory));
+
+            // Récupérer l'historique actuel
+            const historyList = document.getElementById('email-history-list');
+
+            // Créer le nouvel élément
+            const formattedDate = email.date.toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const statusClass = email.status;
+            const statusText = {
+                success: 'Envoyé',
+                error: 'Échec',
+                pending: 'En cours'
+            }[statusClass] || 'Envoyé';
+
+            const emailHTML = `
+                <div class="email-item" data-email-id="${email.id}">
+                    <div class="email-info">
+                        <div class="email-subject">${escapeHtml(email.subject)}</div>
+                        <div class="email-details">
+                            <div class="email-to">
+                                <i class="fas fa-envelope"></i>
+                                <span>${escapeHtml(email.to)}</span>
+                            </div>
+                            <div class="email-date">
+                                <i class="fas fa-clock"></i>
+                                <span>${formattedDate}</span>
+                            </div>
+                            ${email.rondeId ? `
+                            <div class="email-ronde">
+                                <i class="fas fa-file-alt"></i>
+                                <span>Ronde ${email.rondeId}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="email-status ${statusClass}">
+                        ${statusText}
+                    </div>
+                </div>
+            `;
+
+            // Ajouter au début de la liste
+            historyList.insertAdjacentHTML('afterbegin', emailHTML);
+
+            // Masquer le message "aucun email" si visible
+            document.getElementById('no-emails-message').style.display = 'none';
+
+            // Animation d'apparition du nouvel email
+            const newEmailElement = historyList.firstElementChild;
+            newEmailElement.style.backgroundColor = '#e8f5e9';
+            setTimeout(() => {
+                newEmailElement.style.backgroundColor = '';
+            }, 2000);
+        }
+
+
+
+    </script>
+
+    <!-- Indicateur de connexion réseau -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,74 @@
+{
+  "name": "app-de-ronde",
+  "version": "1.0.0",
+  "description": "Application de gestion des rondes",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "cross-env NODE_ENV=development electron .",
+    "build": "electron-builder",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@electron/rebuild": "^4.0.1",
+    "cross-env": "^7.0.3",
+    "electron": "28.3.3",
+    "electron-builder": "^24.9.1",
+    "electron-rebuild": "^3.2.9",
+    "electron-reload": "^1.5.0"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^6.7.2",
+    "axios": "^1.9.0",
+    "bcrypt": "^6.0.0",
+    "bcryptjs": "^3.0.2",
+    "better-sqlite3": "^12.5.0",
+    "dotenv": "^17.2.2",
+    "electron-store": "^8.1.0",
+    "express": "^5.1.0",
+    "lru-cache": "^7.18.3",
+    "mime-types": "^3.0.1",
+    "minio": "^8.0.5",
+    "multer": "^1.4.5-lts.2",
+    "nodemailer": "^7.0.5",
+    "pdfkit": "^0.17.1",
+    "pg": "^8.16.3",
+    "smart-buffer": "^4.2.0",
+    "xlsx": "^0.18.5"
+  },
+  "build": {
+    "appId": "com.compulab.rondes",
+    "productName": "RondesApp",
+    "executableName": "RondesApp",
+    "copyright": "Copyright 2025 Compulab",
+    "directories": {
+      "output": "dist4"
+    },
+    "files": [
+      "src/**/*",
+      "pages/**/*",
+      "config.env",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "src/assets/logo_mgp.ico",
+      "publisherName": "Compulab",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "uninstallDisplayName": "RondesApp",
+      "deleteAppDataOnUninstall": true,
+      "installerHeader": "src/assets/logo_mgp.png",
+      "installerSidebar": "src/assets/logo_mgp.png"
+    },
+    "electronVersion": "28.3.3"
+  }
+}

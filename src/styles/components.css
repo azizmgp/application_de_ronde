@@ -1,0 +1,214 @@
+/* Variables pour les composants */
+:root {
+    --primary-color: #2196F3;
+    --button-hover-color: #1976D2;
+    --button-active-color: #1565C0;
+    --nav-height: 40px;
+    --nav-background: #ffffff;
+    --shadow-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Barre de navigation fixe */
+.nav-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--nav-height);
+    background-color: var(--nav-background);
+    box-shadow: 0 2px 4px var(--shadow-color);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    z-index: 1000;
+}
+
+.nav-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+/* Style commun pour les boutons de navigation */
+.nav-button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    text-decoration: none;
+}
+
+.nav-button:hover {
+    background-color: var(--button-hover-color);
+    transform: translateY(-1px);
+}
+
+.nav-button:active {
+    background-color: var(--button-active-color);
+    transform: translateY(0);
+}
+
+.nav-button .icon {
+    font-size: 1rem;
+}
+
+/* Ajustement du contenu principal pour la barre de navigation */
+.container {
+    padding-top: calc(var(--nav-height) + 10px) !important;
+}
+
+/* Cacher la barre de navigation sur la page d'accueil */
+body.page-accueil .nav-bar {
+    display: none;
+}
+
+/* Barre de progression */
+.progress-sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 220px;
+    height: 100vh;
+    background-color: #f8f9fa;
+    padding: 0.5rem;
+    box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+.progress-header {
+    margin-bottom: 0.5rem;
+}
+
+.progress-header h3 {
+    font-size: 0.9rem;
+    margin: 0;
+    color: #333;
+}
+
+.progress-percentage {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #28a745;
+    margin: 0.3rem 0;
+}
+
+.progress-bar {
+    width: 100%;
+    height: 4px;
+    background-color: #e9ecef;
+    border-radius: 2px;
+    margin-bottom: 0.5rem;
+}
+
+.progress-fill {
+    height: 100%;
+    background-color: #28a745;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+}
+
+.steps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.step-item {
+    border-left: 3px solid #dee2e6;
+    padding-left: 0.4rem;
+}
+
+.step-item.current {
+    border-left-color: #007bff;
+}
+
+.step-item.completed {
+    border-left-color: #28a745;
+}
+
+.step-header {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #495057;
+    cursor: pointer;
+    padding: 0.4rem 0;
+}
+
+.step-header:hover {
+    color: #007bff;
+}
+
+.verification-dots {
+    display: flex;
+    gap: 0.2rem;
+    margin-top: 0.2rem;
+}
+
+.verification-dot {
+    width: 6px;
+    height: 6px;
+    background-color: #dee2e6;
+    border-radius: 50%;
+}
+
+.verification-dot.completed {
+    background-color: #28a745;
+}
+
+/* Ajuster le contenu principal pour la barre latérale */
+.container {
+    max-width: calc(100% - 220px);
+    margin-right: 220px;
+    padding: 1rem;
+}
+
+/* Media queries pour la réactivité */
+@media (max-width: 1200px) {
+    .progress-sidebar {
+        width: 200px;
+    }
+    .container {
+        max-width: calc(100% - 200px);
+        margin-right: 200px;
+    }
+}
+
+@media (max-width: 768px) {
+    .progress-sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+    }
+    .container {
+        max-width: 100%;
+        margin-right: 0;
+    }
+}
+
+/* Media Queries */
+@media (max-width: 768px) {
+    .nav-bar {
+        height: 35px;
+        padding: 0 5px;
+    }
+
+    .nav-button {
+        padding: 4px;
+    }
+
+    .nav-button .text {
+        display: none;
+    }
+
+    .nav-button .icon {
+        margin: 0;
+        font-size: 1rem;
+    }
+} 

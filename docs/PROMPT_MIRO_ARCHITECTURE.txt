@@ -1,0 +1,253 @@
+═══════════════════════════════════════════════════════════════════════════════
+           PROMPT OPTIMISÉ POUR MIRO AI / CHATGPT DIAGRAM
+═══════════════════════════════════════════════════════════════════════════════
+
+Crée un diagramme d'architecture professionnel pour une application Electron de gestion de rondes industrielles avec mode online/offline hybride.
+
+═══ COMPOSANTS PRINCIPAUX ═══
+
+1. APPLICATION ELECTRON (Windows Desktop)
+   - Main Process (Node.js backend)
+   - Renderer Process (HTML/CSS/JS frontend)
+   - IPC Communication (canal sécurisé)
+   - Electron Store (config persistante)
+
+2. DÉTECTION RÉSEAU EN TEMPS RÉEL
+   - Composant: network-indicator.js
+   - Ping actif: Serveur + Google + Cloudflare (30s)
+   - Events natifs: online/offline
+   - Output: app_mode = 'online' | 'offline'
+   - Event custom: 'app-mode-changed' (dispatch global)
+
+3. MODE ONLINE (couleur verte 🟢)
+   Bases de données:
+   - PostgreSQL (serveur central)
+     Tables: rondes, rapports, users, ronde_types, email_configs, verifications
+   
+   Stockage:
+   - MinIO (S3-compatible)
+     Buckets: ronde-photos, ronde-rapports, ronde-exports
+   
+   Fonctionnalités:
+   - CRUD complet utilisateurs
+   - Upload photos temps réel
+   - Génération rapports instantanée
+   - Envoi emails SMTP
+
+4. MODE OFFLINE (couleur orange 🟠)
+   Base de données:
+   - SQLite (local)
+     Tables: rondes_offline, rapports_offline, photos_offline, ronde_types_offline, pending_actions
+   
+   Stockage:
+   - File System local
+     Dossier: /data/storage_offline/
+   
+   Fonctionnalités:
+   - Gestion users DÉSACTIVÉE (sécurité)
+   - Photos sauvegardées localement
+   - Rapports générés offline
+   - Emails en file d'attente (envoi différé)
+
+5. FILE D'ATTENTE DES ACTIONS (zone tampon - couleur violette 🟣)
+   - Table SQLite: pending_actions
+   - Colonnes: id, type, payload (JSON), status, created_at, processed_at, error
+   - Types d'actions: SEND_EMAIL, SYNC_DATA
+   - États: PENDING → PROCESSING → DONE | ERROR
+   - Worker en arrière-plan (skip SEND_EMAIL, manual only)
+   - Filtrage par user_email (admin voit tout)
+
+═══ FLUX PRINCIPAUX À REPRÉSENTER ═══
+
+FLUX 1: CRÉATION RONDE ONLINE
+Utilisateur → Interface → IPC → Main Process → PostgreSQL
+                                              → MinIO (photos)
+→ ID généré: "A-0149"
+→ Retour succès → Interface → Toast "Ronde créée ✅"
+
+FLUX 2: CRÉATION RONDE OFFLINE  
+Utilisateur → Interface → IPC → Main Process → SQLite
+                                              → FileSystem (photos)
+→ ID généré: "A-0149-O" (suffixe -O)
+→ Retour succès → Interface → Toast "Ronde créée (offline) ⚠️"
+
+FLUX 3: VALIDATION RAPPORT
+Utilisateur clique "Valider rapport"
+→ Main Process:
+  • Sauvegarde rapport (PostgreSQL/SQLite)
+  • Génération PDF (html2pdf.js)
+  • Upload PDF (MinIO/FileSystem)
+  • Création action dans pending_actions:
+    type: SEND_EMAIL
+    status: PENDING
+    payload: { rondeId, user_email, user_nom, user_prenom }
+  • rapport_valide = TRUE
+→ Interface:
+  • Boutons "Envoyer email" et "Export PDF" activés (couleur orange)
+  • Toast "Rapport validé ✅"
+
+FLUX 4: ENVOI EMAIL (ONLINE UNIQUEMENT)
+Utilisateur clique "Envoyer par mail"
+→ Modal s'ouvre:
+  • Destinataires pré-configurés (checkboxes)
+  • Champ manuel pour autres emails
+→ Confirmation
+→ Main Process:
+  • Récupération action depuis pending_actions
+  • Envoi via Nodemailer (SMTP)
+  • Mise à jour status = DONE
+→ Toast "Email envoyé ✅"
+
+FLUX 5: TENTATIVE EMAIL OFFLINE
+Utilisateur clique "Envoyer par mail"
+→ Vérification app_mode
+→ Si offline:
+  • Bouton désactivé (grisé)
+  • Toast "⚠️ Connexion requise pour envoyer des emails"
+
+FLUX 6: SYNCHRONISATION OFFLINE → ONLINE
+Événement: Reconnexion détectée
+→ Network Indicator: Ping succès
+→ app_mode bascule 'online'
+→ Event 'app-mode-changed' dispatché
+→ Toutes les pages écoutent:
+  • Boutons emails réactivés
+  • Toast "Connexion rétablie ✅"
+
+Utilisateur va dans Historique
+→ Clique "Synchroniser" sur ronde offline (A-0149-O)
+→ Main Process:
+  1. Création ronde dans PostgreSQL → nouveau ID "A-0150"
+  2. Upload toutes les photos vers MinIO
+  3. Création rapport dans PostgreSQL
+  4. Mise à jour SQLite: sync_status = 'synced', id_lisible = 'A-0150'
+→ Toast "Synchronisation réussie ✅"
+→ Action SEND_EMAIL devient disponible avec nouvel ID
+
+═══ ARCHITECTURE EN COUCHES (vue verticale) ═══
+
+COUCHE 1 - INTERFACE UTILISATEUR (bleu clair)
+• Pages HTML: accueil, nouvelle-ronde, ronde, rapport, historique, file_attente_emails, gestion_utilisateurs
+• Composants: network-indicator (18 pages), toasts, modals
+• LocalStorage: user, app_mode, rondeActuelle*, verifications
+
+↓ IPC Communication (flèches bidirectionnelles)
+
+COUCHE 2 - BRIDGE SÉCURITÉ (jaune)
+• preload.js
+• Whitelist IPC channels
+• Validation paramètres
+
+↓
+
+COUCHE 3 - LOGIQUE BACKEND (vert)
+• main.js (100+ IPC handlers)
+• Authentification
+• CRUD rondes, rapports, users
+• Logs monitoring
+
+↓
+
+COUCHE 4 - SERVICES (rose)
+• HybridDBService (bascule PostgreSQL/SQLite)
+• HybridMinioService (bascule MinIO/FileSystem)
+• ActionQueueService (worker background)
+• EmailService (Nodemailer)
+• PDFService (html2pdf.js)
+
+↓
+
+COUCHE 5 - PERSISTANCE (double: vert pour online, orange pour offline)
+• PostgreSQL ←→ SQLite
+• MinIO ←→ FileSystem
+• Electron Store (config)
+• pending_actions (SQLite, partagé)
+
+═══ POINTS CRITIQUES (encadrés rouges) ═══
+
+⚠️ TIMEOUTS OPTIMISÉS
+• PostgreSQL: 300ms
+• MinIO: 500ms
+• Skip connexion si app_mode='offline'
+
+⚠️ ACTIONS SEND_EMAIL
+• Toujours manuelles (jamais automatiques)
+• Worker en arrière-plan les ignore
+• Nécessite clic utilisateur
+
+⚠️ IDs RONDES
+• Online: "A-0149" (numérique auto-incrémenté)
+• Offline: "A-0149-O" (suffixe -O pour Offline)
+• Après sync: nouveau ID online sans suffixe
+
+⚠️ GESTION UTILISATEURS
+• Online: CRUD complet (admin only)
+• Offline: TOUT désactivé
+  - Banner warning jaune
+  - Boutons grisés
+  - Form submit bloqué
+  Raison: Empêcher création utilisateurs orphelins
+
+⚠️ RAPPORTS
+• Toutes les étapes affichées (même non effectuées)
+• Badge orange "NON EFFECTUÉE" sur étapes sautées
+• Justifications de skip visibles
+• Export PDF identique online/offline
+
+═══ STYLE VISUEL DEMANDÉ ═══
+
+• Diagramme moderne et professionnel
+• Couleurs:
+  - Bleu (#3b82f6) pour éléments UI
+  - Vert (#22c55e) pour mode online
+  - Orange (#f59e0b) pour mode offline
+  - Violet (#a855f7) pour file d'attente
+  - Rouge (#dc2626) pour alertes/erreurs
+  - Jaune (#fbbf24) pour sécurité
+• Icônes:
+  - 🟢 Mode online
+  - 🟠 Mode offline
+  - ✅ Succès
+  - ❌ Erreur
+  - ⚠️ Warning
+  - 📊 Database
+  - 📦 Storage
+  - ✉️ Email
+  - 🔄 Sync
+  - 👤 User
+• Flèches:
+  - Pleines pour flux de données
+  - Pointillées pour événements
+  - Bidirectionnelles pour communication IPC
+• Groupements:
+  - Rectangles arrondis pour composants
+  - Rectangles avec titre pour groupes logiques
+  - Couleur de fond légère pour différencier modes
+
+═══ INFORMATIONS SUPPLÉMENTAIRES ═══
+
+Technologies:
+• Electron 28+
+• Node.js 18+
+• PostgreSQL 14+
+• SQLite 3
+• MinIO (S3)
+• Nodemailer (SMTP)
+• bcryptjs (sécurité)
+• html2pdf.js (PDF)
+• XLSX (parsing Excel)
+
+Statistiques:
+• ~50 fichiers
+• 22 pages HTML
+• 100+ IPC handlers
+• 8700+ lignes main.js
+• 8 tables SQLite
+• 10+ tables PostgreSQL
+• 3 buckets MinIO
+
+Date: Janvier 2026
+
+═══════════════════════════════════════════════════════════════════════════════
+                              FIN DU PROMPT
+═══════════════════════════════════════════════════════════════════════════════

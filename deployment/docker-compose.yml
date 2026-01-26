@@ -1,0 +1,240 @@
+version: '3.8'  # Version de Docker Compose (moderne et stable)
+
+services:  # Liste de tous les services qu'on va créer
+  
+  # ==========================================
+  # SERVICE 1: BASE DE DONNÉES POSTGRESQL
+  # ==========================================
+  postgres:
+    image: postgres:14  # Image officielle PostgreSQL version 14
+    container_name: rondes-postgres  # Nom du conteneur (pour l'identifier facilement)
+    restart: always  # Redémarre automatiquement si le conteneur plante
+    
+    # Variables d'environnement pour configurer PostgreSQL
+    environment:
+      POSTGRES_DB: ${DB_NAME}        # Nom de la base: rondes_db (vient du fichier .env)
+      POSTGRES_USER: ${DB_USER}      # Utilisateur: rondes_user (vient du fichier .env)
+      POSTGRES_PASSWORD: ${DB_PASSWORD}  # Mot de passe: rondes_password (vient du fichier .env)
+      PGDATA: /var/lib/postgresql/data/pgdata  # Où PostgreSQL stocke ses données
+    
+    # Volumes = dossiers partagés entre l'ordinateur et le conteneur
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Les données survivent même si on supprime le conteneur
+      - ./init-database.sql:/docker-entrypoint-initdb.d/init-database.sql  # Script qui crée les tables au premier démarrage
+    
+    # Ports exposés
+    ports:
+      - "5433:5432"  # Port 5432 du conteneur accessible sur le port 5433 de l'ordinateur (évite conflit)
+    
+    # Réseau pour que les conteneurs communiquent entre eux
+    networks:
+      - rondes-network
+    
+    # Test de santé pour vérifier que PostgreSQL fonctionne
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]  # Commande pour tester la connexion
+      interval: 30s  # Teste toutes les 30 secondes
+      timeout: 10s   # Abandonne après 10 secondes
+      retries: 3     # Essaie 3 fois avant de déclarer le service en panne
+
+  # ==========================================
+  # SERVICE 2: STOCKAGE MINIO (pour photos et fichiers)
+  # ==========================================
+  minio:
+    image: minio/minio:latest  # Image officielle MinIO (dernière version)
+    container_name: rondes-minio  # Nom du conteneur MinIO
+    restart: always  # Redémarre automatiquement si le conteneur plante
+    
+    # Variables d'environnement pour configurer MinIO
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY}      # Nom d'utilisateur: minioadminn (vient du fichier .env)
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY}  # Mot de passe: minioadminn (vient du fichier .env)
+    
+    # Volumes = où MinIO stocke tous vos fichiers
+    volumes:
+      - minio_data:/data  # Tous vos fichiers (photos, etc.) survivent même si on supprime le conteneur
+    
+    # Ports exposés
+    ports:
+      - "9002:9000"  # Port 9000 = API MinIO (pour l'application) → accessible sur 9002
+      - "9001:9001"  # Port 9001 = Interface web MinIO → accessible sur 9001
+    
+    # Réseau pour communiquer avec PostgreSQL
+    networks:
+      - rondes-network
+    
+    # Commande pour démarrer MinIO avec l'interface web sur le port 9001
+    command: server /data --console-address ":9001"
+    
+    # Test de santé pour vérifier que MinIO fonctionne
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]  # Test de l'API MinIO
+      interval: 30s  # Teste toutes les 30 secondes
+      timeout: 10s   # Abandonne après 10 secondes
+      retries: 3     # Essaie 3 fois avant de déclarer le service en panne
+
+  # ==========================================
+  # SERVICE 3: CRÉATION AUTOMATIQUE DES BUCKETS MINIO
+  # ==========================================
+  minio-init:
+    image: minio/mc:latest  # Image officielle MinIO Client (pour créer les buckets)
+    container_name: rondes-minio-init  # Nom du conteneur d'initialisation
+    
+    # Attend que MinIO soit complètement démarré avant de créer les buckets
+    depends_on:
+      minio:
+        condition: service_healthy  # Ne démarre que quand MinIO est en bonne santé
+    
+    # Variables d'environnement (mêmes identifiants que MinIO)
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}    # minioadminn
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}    # minioadminn
+    
+    # Réseau pour communiquer avec MinIO
+    networks:
+      - rondes-network
+    
+    # Script CORRIGÉ qui crée TOUS les buckets
+    entrypoint: 
+      - /bin/sh
+      - -c
+      - |
+        echo '⏳ Attente que MinIO soit prêt...'
+        sleep 15
+        
+        echo '🔗 Connexion à MinIO...'
+        mc alias set rondes http://minio:9000 ${MINIO_ACCESS_KEY} ${MINIO_SECRET_KEY}
+        
+        echo '📁 Création de tous les buckets...'
+        mc mb rondes/logos --ignore-existing || echo 'Bucket logos existe déjà'
+        mc mb rondes/photos --ignore-existing || echo 'Bucket photos existe déjà'
+        mc mb rondes/ronde-configs --ignore-existing || echo 'Bucket ronde-configs existe déjà'
+        mc mb rondes/ronde-exports --ignore-existing || echo 'Bucket ronde-exports existe déjà'
+        mc mb rondes/ronde-images --ignore-existing || echo 'Bucket ronde-images existe déjà'
+        mc mb rondes/ronde-photos --ignore-existing || echo 'Bucket ronde-photos existe déjà'
+        mc mb rondes/ronde-rapports --ignore-existing || echo 'Bucket ronde-rapports existe déjà'
+        mc mb rondes/rondes-files --ignore-existing || echo 'Bucket rondes-files existe déjà'
+        
+        echo '🔐 Configuration des permissions...'
+        mc anonymous set public rondes/ronde-exports || echo 'Permissions exports déjà configurées'
+        mc anonymous set public rondes/ronde-photos || echo 'Permissions photos déjà configurées'
+        
+        echo '✅ MinIO configuré avec succès - Tous les buckets créés !'
+        echo '📋 Liste des buckets créés:'
+        mc ls rondes/
+
+# ==========================================
+# SERVICE 4: SÉCURISATION MINIO (idempotent)
+# - Applique CORS depuis ../cors-config.xml si présent
+# - Met tous les buckets en policy "none" (pas d'accès anonyme)
+# - Ajoute une rétention (ILM) si MINIO_RETENTION_DAYS>0
+# ==========================================
+  mc-setup:
+    image: minio/mc:latest
+    container_name: rondes-minio-setup
+    depends_on:
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_started
+    environment:
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_RETENTION_DAYS: ${MINIO_RETENTION_DAYS:-0}
+    networks:
+      - rondes-network
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        echo '⏳ Attente MinIO prêt...'
+        sleep 5
+        echo '🔗 Alias MinIO'
+        mc alias set rondes http://minio:9000 ${MINIO_ACCESS_KEY} ${MINIO_SECRET_KEY}
+        echo '🌐 CORS (si présent)'
+        if [ -f /config/cors-config.xml ]; then
+          for b in logos photos ronde-configs ronde-exports ronde-images ronde-photos ronde-rapports rondes-files; do
+            mc cors set rondes/$b /config/cors-config.xml || true
+          done
+        fi
+        echo '🔐 Politique private (aucun anonyme)'
+        for b in logos photos ronde-configs ronde-exports ronde-images ronde-photos ronde-rapports rondes-files; do
+          mc anonymous set none rondes/$b || true
+        done
+        if [ "${MINIO_RETENTION_DAYS}" -gt 0 ] 2>/dev/null; then
+          echo "⏳ ILM: rétention ${MINIO_RETENTION_DAYS} jours"
+          for b in ronde-exports ronde-images ronde-photos; do
+            mc ilm add rondes/$b --expiry-days ${MINIO_RETENTION_DAYS} --expiry-action delete || true
+          done
+        fi
+        echo '✅ MinIO sécurisé'
+    volumes:
+      - ../cors-config.xml:/config/cors-config.xml:ro
+    restart: "no"
+
+  # ==========================================
+  # SERVICE 5: MIGRATION PASSWORDS (bcrypt one-shot)
+  # ==========================================
+  migrate-passwords:
+    image: node:18-alpine
+    container_name: rondes-migrate-passwords
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /app
+    networks:
+      - rondes-network
+    volumes:
+      - ..:/app:ro
+      - ../config.env:/app/config.env:ro
+    command: ["node","migration_hash_passwords.js"]
+    restart: "no" 
+
+  # ==========================================
+  # SERVICE 6: WIREGUARD VPN (pour accès distant)
+  # ==========================================
+  wireguard:
+    image: weejewel/wg-easy:latest  # WireGuard avec interface web
+    container_name: rondes-wireguard
+    restart: unless-stopped  # Redémarre automatiquement
+    environment:
+      - WG_HOST=${SERVER_IP:-auto}  # Utilise SERVER_IP du .env, sinon auto
+      - PASSWORD=${WG_PASSWORD:-changeme}  # Mot de passe pour l'interface web (défaut: changeme)
+      - WG_PORT=51820  # Port WireGuard
+      - WG_DEFAULT_ADDRESS=10.13.13.x  # IP virtuelle pour les clients (10.13.13.2, 10.13.13.3, etc.)
+      - WG_DEFAULT_DNS=1.1.1.1  # DNS par défaut pour les clients
+      - WG_MTU=1420  # Taille maximale des paquets
+      - WG_ALLOWED_IPS=0.0.0.0/0  # Autoriser tout le trafic via VPN
+      - WG_PERSISTENT_KEEPALIVE=25  # Garder la connexion active
+    ports:
+      - "51820:51820/udp"  # Port WireGuard
+      - "51821:51821/tcp"  # Interface web de gestion (optionnel)
+    volumes:
+      - wireguard_data:/etc/wireguard  # Stockage des configurations clients
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+    networks:
+      - rondes-network
+
+# ==========================================
+# VOLUMES: STOCKAGE PERMANENT DES DONNÉES
+# ==========================================
+volumes:
+  postgres_data:
+    driver: local  # Volume pour sauvegarder la base de données PostgreSQL (survit aux redémarrages)
+  minio_data:
+    driver: local  # Volume pour sauvegarder tous les fichiers MinIO (photos, etc.)
+  wireguard_data:
+    driver: local  # Volume pour sauvegarder les configurations WireGuard (survit aux redémarrages)
+
+# ==========================================
+# RÉSEAU: COMMUNICATION ENTRE LES SERVICES
+# ==========================================
+networks:
+  rondes-network:
+    driver: bridge  # Réseau interne pour que PostgreSQL et MinIO puissent communiquer 

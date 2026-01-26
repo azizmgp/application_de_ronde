@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File d'Attente Emails</title>
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../styles/components.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding-top: 60px;
+        }
+
+        .top-nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background: #4caf50;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .queue-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .queue-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .queue-header h2 {
+            margin: 0;
+            color: #333;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .refresh-btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .refresh-btn:hover {
+            background: #1976D2;
+        }
+
+        .queue-list {
+            padding: 0;
+            margin: 0;
+            list-style: none;
+        }
+
+        .queue-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background 0.2s;
+        }
+
+        .queue-item:last-child {
+            border-bottom: none;
+        }
+
+        .queue-item:hover {
+            background: #f9f9f9;
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .user-info-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            padding: 4px 10px;
+            border-radius: 12px;
+            margin: 5px 0;
+            font-weight: 500;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .user-info-badge i {
+            font-size: 0.75rem;
+        }
+
+        .item-meta {
+            font-size: 0.85rem;
+            color: #666;
+            display: flex;
+            gap: 15px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-processing {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .status-done {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-send {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .btn-send:hover {
+            background: #388e3c;
+        }
+
+        .btn-delete {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .btn-delete:hover {
+            background: #d32f2f;
+        }
+
+        .filters-bar {
+            padding: 15px 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .filters-bar label {
+            font-weight: 500;
+            color: #555;
+        }
+
+        .filters-bar select {
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .pagination {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            border-top: 1px solid #eee;
+        }
+
+        .pagination button {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .pagination button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .pagination span {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.3;
+        }
+
+        .info-banner {
+            padding: 15px 20px;
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            margin: 15px 20px;
+            border-radius: 4px;
+        }
+
+        .info-banner p {
+            margin: 0;
+            color: #1565c0;
+            font-size: 0.9rem;
+        }
+
+        /* Modal Manual Email */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 0.95rem;
+        }
+
+        .form-group label i {
+            margin-right: 6px;
+            color: #FF6B35;
+        }
+
+        #saved-recipients-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        #saved-recipients-list label {
+            font-weight: normal;
+            margin-bottom: 0;
+            transition: color 0.2s;
+        }
+
+        #saved-recipients-list input[type="checkbox"] {
+            accent-color: #FF6B35;
+        }
+
+        #saved-recipients-list label:hover {
+            color: #FF6B35;
+        }
+
+        #saved-recipients-list > div {
+            padding: 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        #saved-recipients-list > div:hover {
+            background: rgba(255, 107, 53, 0.05);
+        }
+
+        #saved-recipients-group {
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+            background: #fafafa;
+        }
+
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+        }
+
+        .form-group input[type="text"]:focus {
+            outline: none;
+            border-color: #FF6B35;
+            box-shadow: 0 0 0 2px rgba(255, 107, 53, 0.1);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            padding: 10px 20px;
+            border: 1px solid #ddd;
+            background: white;
+            color: #666;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background: #f5f5f5;
+            border-color: #ccc;
+        }
+
+        .btn-confirm {
+            padding: 10px 20px;
+            border: none;
+            background: #FF6B35;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-confirm:hover {
+            background: #e55a28;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(255, 107, 53, 0.3);
+        }
+
+        .btn-confirm:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Toast Notification */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            min-width: 300px;
+            max-width: 400px;
+            background: white;
+            border-radius: 8px;
+            padding: 16px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease-out;
+            border-left: 4px solid;
+        }
+
+        .toast.success {
+            border-left-color: #4caf50;
+        }
+
+        .toast.error {
+            border-left-color: #f44336;
+        }
+
+        .toast.warning {
+            border-left-color: #ff9800;
+        }
+
+        .toast-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .toast.success .toast-icon {
+            color: #4caf50;
+        }
+
+        .toast.error .toast-icon {
+            color: #f44336;
+        }
+
+        .toast.warning .toast-icon {
+            color: #ff9800;
+        }
+
+        .toast-content {
+            flex: 1;
+        }
+
+        .toast-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #333;
+        }
+
+        .toast-message {
+            font-size: 0.9rem;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .toast-close:hover {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+        }
+
+        .toast.hiding {
+            animation: slideOut 0.3s ease-out forwards;
+        }
+
+        /* Scrollbar pour la liste des destinataires */
+        #saved-recipients-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        #saved-recipients-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        #saved-recipients-list::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+
+        #saved-recipients-list::-webkit-scrollbar-thumb:hover {
+            background: #999;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #555;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-cancel {
+            background: #f5f5f5;
+            border: 1px solid #ddd;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            color: #333;
+        }
+
+        .btn-confirm {
+            background: #2196F3;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="top-nav">
+        <button class="nav-btn" onclick="window.location.href='page_accueil.html'">
+            <i class="fas fa-arrow-left"></i> Retour
+        </button>
+        <span style="font-weight: 600; font-size: 1.1rem;">File d'Attente Emails</span>
+        <div id="modeIndicator" style="display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:4px; font-size:0.9rem;">
+            <!-- Mode indicator will be set by JS -->
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="queue-card">
+            <div class="queue-header">
+                <h2><i class="fas fa-envelope-open-text" style="color:#4caf50;"></i> Emails en attente</h2>
+                <button class="refresh-btn" onclick="loadQueue()">
+                    <i class="fas fa-sync-alt"></i> Actualiser
+                </button>
+            </div>
+
+            <div class="info-banner">
+                <p><i class="fas fa-info-circle"></i> <strong>Info:</strong> Les emails marqués "Envoyé" ont déjà été envoyés automatiquement. Supprimez-les pour nettoyer la liste.</p>
+            </div>
+
+            <div class="filters-bar">
+                <label>Statut:</label>
+                <select id="statusFilter" onchange="filterAndRender()">
+                    <option value="all">Tous</option>
+                    <option value="PENDING">En attente</option>
+                    <option value="ERROR">Erreur</option>
+                    <option value="DONE">Envoyé</option>
+                </select>
+
+                <label>Tri:</label>
+                <select id="sortOrder" onchange="filterAndRender()">
+                    <option value="desc">Plus récent</option>
+                    <option value="asc">Plus ancien</option>
+                </select>
+            </div>
+
+            <div id="queue-container">
+                <!-- Items will be injected here -->
+                <div class="empty-state">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    <p>Chargement...</p>
+                </div>
+            </div>
+
+            <div id="pagination" class="pagination" style="display:none;">
+                <button id="prevBtn" onclick="changePage(-1)"><i class="fas fa-chevron-left"></i> Précédent</button>
+                <span id="pageInfo">Page 1 / 1</span>
+                <button id="nextBtn" onclick="changePage(1)">Suivant <i class="fas fa-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manual Send Modal -->
+    <div id="emailModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3><i class="fas fa-paper-plane"></i> Envoyer le rapport</h3>
+            <p id="modal-ronde-info" style="color:#666; font-size:0.9rem; margin-bottom:15px;"></p>
+
+            <form id="manualEmailForm">
+                <!-- Destinataires enregistrés -->
+                <div class="form-group" id="saved-recipients-group" style="display:none;">
+                    <label><i class="fas fa-user-check"></i> Destinataires enregistrés</label>
+                    <div id="saved-recipients-list">
+                        <!-- Les checkboxes seront ajoutées ici dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- Autres destinataires (manuels) -->
+                <div class="form-group">
+                    <label><i class="fas fa-envelope"></i> Autres destinataires (optionnel)</label>
+                    <input type="text" id="manual-recipient" placeholder="email@exemple.com, autre@exemple.com">
+                    <small style="color:#888; display:block; margin-top:5px;">Séparez par des virgules pour plusieurs
+                        destinataires</small>
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Annuler</button>
+                    <button type="submit" class="btn-confirm"><i class="fas fa-paper-plane"></i> Envoyer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        const invoke = (ch, ...args) => (window.electron && window.electron.invoke) ? window.electron.invoke(ch, ...args) : Promise.reject(new Error('IPC indisponible'));
+
+        let allActions = [];
+        let filteredActions = [];
+        let currentPage = 1;
+        const itemsPerPage = 20;
+        let currentActionId = null;
+
+        // Toast Notification System
+        function showToast(type, title, message, duration = 5000) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            let icon = '';
+            if (type === 'success') icon = 'fa-check-circle';
+            else if (type === 'error') icon = 'fa-exclamation-circle';
+            else if (type === 'warning') icon = 'fa-exclamation-triangle';
+            
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="fas ${icon}"></i>
+                </div>
+                <div class="toast-content">
+                    <div class="toast-title">${title}</div>
+                    <div class="toast-message">${message}</div>
+                </div>
+                <button class="toast-close" onclick="closeToast(this)">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Auto-close after duration
+            setTimeout(() => {
+                closeToast(toast.querySelector('.toast-close'));
+            }, duration);
+        }
+
+        function closeToast(btn) {
+            const toast = btn.closest('.toast');
+            if (toast) {
+                toast.classList.add('hiding');
+                setTimeout(() => toast.remove(), 300);
+            }
+        }
+
+        // Load Queue
+        async function loadQueue() {
+            const container = document.getElementById('queue-container');
+            container.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Chargement...</p></div>';
+
+            // Update mode indicator
+            updateModeIndicator();
+
+            try {
+                console.log('[FILE ATTENTE] Chargement des actions en attente...');
+                
+                // Récupérer les informations de l'utilisateur connecté
+                const userStr = localStorage.getItem('user');
+                let userInfo = null;
+                
+                if (userStr) {
+                    try {
+                        userInfo = JSON.parse(userStr);
+                        console.log('[FILE ATTENTE] Utilisateur connecté:', {
+                            email: userInfo.email,
+                            role: userInfo.role
+                        });
+                    } catch (e) {
+                        console.warn('[FILE ATTENTE] Erreur parsing user:', e);
+                    }
+                }
+                
+                // Appeler avec les infos utilisateur pour filtrage
+                const result = await invoke('get-pending-actions', userInfo);
+                console.log('[FILE ATTENTE] Résultat reçu:', result);
+
+                if (result && result.success && result.actions) {
+                    console.log(`[FILE ATTENTE] ${result.actions.length} actions trouvées au total`);
+                    
+                    // Afficher un message si l'utilisateur est admin
+                    if (userInfo && userInfo.role === 'admin') {
+                        console.log('[FILE ATTENTE] 👑 Utilisateur ADMIN - Vue globale de tous les rapports');
+                        const adminBadge = document.createElement('div');
+                        adminBadge.id = 'admin-view-badge';
+                        adminBadge.style.cssText = `
+                            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                            color: white;
+                            padding: 8px 15px;
+                            margin: 10px 0;
+                            border-radius: 8px;
+                            display: flex;
+                            align-items: center;
+                            gap: 10px;
+                            font-size: 0.9rem;
+                            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                        `;
+                        adminBadge.innerHTML = `
+                            <i class="fas fa-crown" style="font-size: 1.2rem;"></i>
+                            <span><strong>Vue Administrateur</strong> - Vous voyez tous les rapports de tous les utilisateurs</span>
+                        `;
+                        
+                        // Insérer le badge avant le conteneur
+                        const existingBadge = document.getElementById('admin-view-badge');
+                        if (existingBadge) existingBadge.remove();
+                        container.parentElement.insertBefore(adminBadge, container);
+                    } else if (userInfo) {
+                        console.log(`[FILE ATTENTE] 👤 Utilisateur: ${userInfo.email} - Vue personnelle uniquement`);
+                        // Supprimer le badge admin s'il existe
+                        const existingBadge = document.getElementById('admin-view-badge');
+                        if (existingBadge) existingBadge.remove();
+                    }
+                    
+                    // Filter only email-related actions
+                    allActions = result.actions.filter(a => {
+                        const isEmailType = a.type === 'RONDE_REPORT' || a.type === 'SEND_EMAIL';
+                        const isRelevantStatus = a.status === 'PENDING' || a.status === 'ERROR' || a.status === 'DONE';
+                        return isEmailType && isRelevantStatus;
+                    });
+                    console.log(`[FILE ATTENTE] ${allActions.length} actions email après filtrage`);
+
+                    currentPage = 1;
+                    filterAndRender();
+                } else {
+                    console.warn('[FILE ATTENTE] Pas de résultat ou résultat invalide:', result);
+                    allActions = [];
+                    filterAndRender();
+                }
+            } catch (err) {
+                console.error('Erreur chargement queue:', err);
+                container.innerHTML = `<div class="empty-state"><p style="color:red">Erreur: ${err.message}</p></div>`;
+            }
+        }
+
+        // Filter and sort actions
+        function filterAndRender() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            // Apply status filter
+            filteredActions = statusFilter === 'all' 
+                ? [...allActions]
+                : allActions.filter(a => a.status === statusFilter);
+
+            // Apply sorting
+            filteredActions.sort((a, b) => {
+                const dateA = new Date(a.created_at);
+                const dateB = new Date(b.created_at);
+                return sortOrder === 'desc' ? dateB - dateA : dateA - dateB;
+            });
+
+            currentPage = 1;
+            renderQueue();
+        }
+
+        function changePage(delta) {
+            const totalPages = Math.ceil(filteredActions.length / itemsPerPage);
+            const newPage = currentPage + delta;
+            if (newPage >= 1 && newPage <= totalPages) {
+                currentPage = newPage;
+                renderQueue();
+            }
+        }
+
+        function renderQueue() {
+            const container = document.getElementById('queue-container');
+            const pagination = document.getElementById('pagination');
+            
+            if (filteredActions.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle" style="color:#4caf50; opacity:0.5;"></i>
+                        <p>Aucun email trouvé.</p>
+                    </div>
+                `;
+                pagination.style.display = 'none';
+                return;
+            }
+
+            // Pagination
+            const totalPages = Math.ceil(filteredActions.length / itemsPerPage);
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const pageActions = filteredActions.slice(startIndex, endIndex);
+
+            const list = document.createElement('ul');
+            list.className = 'queue-list';
+
+            pageActions.forEach(action => {
+                const li = document.createElement('li');
+                li.className = 'queue-item';
+
+                // Parse payload if string
+                let data = action.payload;
+                if (typeof data === 'string') {
+                    try { data = JSON.parse(data); } catch (e) { 
+                        console.warn('[FILE ATTENTE] Erreur parsing payload:', e);
+                    }
+                }
+
+                // Support multiple formats for rondeId
+                const rondeId = data.rondeId || data.ronde_id || data.id_lisible || data.id || 'Ronde inconnue';
+                
+                // Formatage de la date avec fuseau horaire local français
+                const date = new Date(action.created_at).toLocaleString('fr-FR', {
+                    timeZone: 'Europe/Paris',
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+                
+                // Extraire les informations utilisateur du payload
+                const userEmail = data.user_email || data.userEmail || '';
+                const userNom = data.user_nom || data.nom || '';
+                const userPrenom = data.user_prenom || data.prenom || '';
+                
+                let statusClass = 'status-pending';
+                let statusLabel = 'En attente';
+                
+                if (action.status === 'ERROR') {
+                    statusClass = 'status-error';
+                    statusLabel = 'Erreur';
+                } else if (action.status === 'DONE') {
+                    statusClass = 'status-done';
+                    statusLabel = 'Envoyé';
+                } else if (action.status === 'PENDING') {
+                    statusClass = 'status-pending';
+                    statusLabel = 'En attente';
+                }
+
+                // Bouton d'envoi désactivé si l'email est déjà envoyé ou si on est offline
+                const appMode = localStorage.getItem('app_mode') || 'online';
+                const isOffline = appMode === 'offline';
+                
+                let sendButton;
+                if (action.status === 'DONE') {
+                    sendButton = '<button class="btn-send" disabled style="opacity:0.5; cursor:not-allowed;"><i class="fas fa-check"></i> Déjà envoyé</button>';
+                } else if (isOffline) {
+                    sendButton = '<button class="btn-send" disabled style="opacity:0.5; cursor:not-allowed;" title="Connexion requise"><i class="fas fa-wifi-slash"></i> Hors ligne</button>';
+                } else {
+                    sendButton = `<button class="btn-send" onclick="openSendModal('${action.id}', '${rondeId}')"><i class="fas fa-paper-plane"></i> Envoyer</button>`;
+                }
+
+                // Bouton de suppression
+                const deleteButton = `<button class="btn-delete" onclick="deleteAction('${action.id}')" title="Supprimer"><i class="fas fa-times"></i></button>`;
+
+                // Afficher les infos utilisateur pour l'admin
+                const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+                const isAdmin = currentUser.role === 'admin';
+                let userInfo = '';
+                
+                if (isAdmin && (userNom || userPrenom || userEmail)) {
+                    const displayName = userPrenom && userNom 
+                        ? `${userPrenom} ${userNom.toUpperCase()}`
+                        : userEmail || 'Utilisateur inconnu';
+                    
+                    userInfo = `<div class="user-info-badge"><i class="fas fa-user"></i> ${displayName}</div>`;
+                }
+
+                li.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-title">Rapport de ronde ${rondeId}</div>
+                        ${userInfo}
+                        <div class="item-meta">
+                            <span><i class="far fa-clock"></i> ${date}</span>
+                            <span class="status-badge ${statusClass}">${statusLabel}</span>
+                            ${action.error ? `<span style="color:red; font-size:0.8rem;">${action.error}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="item-actions">
+                        ${sendButton}
+                        ${deleteButton}
+                    </div>
+                `;
+                list.appendChild(li);
+            });
+
+            container.innerHTML = '';
+            container.appendChild(list);
+
+            // Update pagination
+            pagination.style.display = 'flex';
+            document.getElementById('pageInfo').textContent = `Page ${currentPage} / ${totalPages} (${filteredActions.length} email(s))`;
+            document.getElementById('prevBtn').disabled = currentPage === 1;
+            document.getElementById('nextBtn').disabled = currentPage === totalPages;
+        }
+
+        // Delete action
+        async function deleteAction(actionId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cette action ?')) {
+                return;
+            }
+
+            try {
+                // Delete from database
+                const result = await invoke('delete-pending-action', { actionId });
+                if (result.success) {
+                    // Remove from local arrays
+                    allActions = allActions.filter(a => a.id !== actionId);
+                    filterAndRender();
+                    showToast('success', 'Action supprimée', 'L\'action a été supprimée de la file d\'attente avec succès.');
+                } else {
+                    showToast('error', 'Erreur de suppression', result.error || 'Une erreur est survenue lors de la suppression.');
+                }
+            } catch (err) {
+                console.error('Erreur suppression:', err);
+                showToast('error', 'Erreur technique', 'Une erreur technique est survenue : ' + err.message);
+            }
+        }
+
+        // Modal Logic
+        function openSendModal(actionId, rondeId) {
+            currentActionId = actionId;
+            document.getElementById('modal-ronde-info').innerText = `Ronde : ${rondeId}`;
+
+            // Clear manual recipient field
+            document.getElementById('manual-recipient').value = '';
+
+            // Load saved recipients from active email configuration
+            invoke('load-email-configs').then(res => {
+                console.log('[EMAIL MODAL] Configurations chargées:', res);
+                const savedRecipientsGroup = document.getElementById('saved-recipients-group');
+                const savedRecipientsList = document.getElementById('saved-recipients-list');
+                
+                // Find active configuration
+                let activeConfig = null;
+                if (res && res.configs && Array.isArray(res.configs)) {
+                    activeConfig = res.configs.find(c => c.actif === true);
+                    console.log('[EMAIL MODAL] Configuration active:', activeConfig);
+                }
+                
+                if (activeConfig && activeConfig.destinataire) {
+                    // Split recipients (can be comma-separated)
+                    const recipients = activeConfig.destinataire.split(',').map(r => r.trim()).filter(r => r);
+                    console.log('[EMAIL MODAL] Destinataires trouvés:', recipients);
+                    
+                    if (recipients.length > 0) {
+                        // Clear previous checkboxes
+                        savedRecipientsList.innerHTML = '';
+                        
+                        // Create checkbox for each recipient
+                        recipients.forEach((email, index) => {
+                            const checkboxDiv = document.createElement('div');
+                            checkboxDiv.style.cssText = 'display:flex; align-items:center; gap:8px;';
+                            
+                            const checkbox = document.createElement('input');
+                            checkbox.type = 'checkbox';
+                            checkbox.id = `recipient-${index}`;
+                            checkbox.value = email;
+                            checkbox.checked = true; // Coché par défaut
+                            checkbox.style.cssText = 'width:18px; height:18px; cursor:pointer;';
+                            
+                            const label = document.createElement('label');
+                            label.htmlFor = `recipient-${index}`;
+                            label.textContent = email;
+                            label.style.cssText = 'cursor:pointer; font-size:0.95rem; color:#333;';
+                            
+                            checkboxDiv.appendChild(checkbox);
+                            checkboxDiv.appendChild(label);
+                            savedRecipientsList.appendChild(checkboxDiv);
+                        });
+                        
+                        savedRecipientsGroup.style.display = 'block';
+                        console.log('[EMAIL MODAL] Destinataires affichés avec succès');
+                    } else {
+                        savedRecipientsGroup.style.display = 'none';
+                        console.log('[EMAIL MODAL] Aucun destinataire valide trouvé');
+                    }
+                } else {
+                    savedRecipientsGroup.style.display = 'none';
+                    console.log('[EMAIL MODAL] Aucune configuration active ou aucun destinataire configuré');
+                }
+            }).catch((err) => {
+                console.error('[EMAIL MODAL] Erreur chargement configurations:', err);
+                document.getElementById('saved-recipients-group').style.display = 'none';
+            });
+
+            document.getElementById('emailModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('emailModal').style.display = 'none';
+            currentActionId = null;
+        }
+
+        document.getElementById('manualEmailForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Collect checked recipients
+            const checkedRecipients = [];
+            const checkboxes = document.querySelectorAll('#saved-recipients-list input[type="checkbox"]:checked');
+            checkboxes.forEach(cb => {
+                if (cb.value) checkedRecipients.push(cb.value);
+            });
+            
+            // Collect manual recipients
+            const manualInput = document.getElementById('manual-recipient').value.trim();
+            const manualRecipients = manualInput ? manualInput.split(',').map(r => r.trim()).filter(r => r) : [];
+            
+            // Combine all recipients
+            const allRecipients = [...checkedRecipients, ...manualRecipients];
+            const recipients = allRecipients.join(', ');
+
+            if (!currentActionId) return;
+            
+            if (!recipients) {
+                showToast('warning', 'Destinataire requis', 'Veuillez sélectionner au moins un destinataire ou en saisir un manuellement.');
+                return;
+            }
+
+            // Vérifier si l'application est en mode offline
+            const appMode = localStorage.getItem('app_mode') || 'online';
+            if (appMode === 'offline') {
+                showToast('warning', 'Mode hors ligne', 'Vous êtes actuellement hors ligne. Veuillez vous connecter au réseau pour envoyer des emails.');
+                return;
+            }
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Envoi...';
+            btn.disabled = true;
+
+            try {
+                // Find action data
+                const action = allActions.find(a => a.id === currentActionId);
+                console.log('[EMAIL SEND] Action trouvée:', action);
+                
+                let payload = action.payload;
+                console.log('[EMAIL SEND] Payload brut:', payload);
+                
+                if (typeof payload === 'string') {
+                    try {
+                        payload = JSON.parse(payload);
+                        console.log('[EMAIL SEND] Payload parsé:', payload);
+                    } catch (e) {
+                        console.error('[EMAIL SEND] Erreur parsing payload:', e);
+                        showToast('error', 'Données invalides', 'Les données de l\'action sont invalides ou corrompues.');
+                        btn.innerHTML = originalText;
+                        btn.disabled = false;
+                        return;
+                    }
+                }
+
+                // Add manual recipients to payload
+                const finalPayload = { ...payload, manualRecipients: recipients };
+                console.log('[EMAIL SEND] Payload final envoyé:', finalPayload);
+
+                // Call manual send handler
+                const result = await invoke('process-manual-action', {
+                    actionId: currentActionId,
+                    type: 'SEND_EMAIL',
+                    payload: finalPayload
+                });
+
+                if (result.success) {
+                    const recipientCount = allRecipients.length;
+                    showToast('success', 'Email envoyé avec succès !', 
+                        `Le rapport a été envoyé à ${recipientCount} destinataire${recipientCount > 1 ? 's' : ''}.`);
+                    closeModal();
+                    loadQueue(); // Refresh list
+                } else {
+                    showToast('error', 'Échec de l\'envoi', result.error || 'Une erreur est survenue lors de l\'envoi de l\'email.');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('error', 'Erreur technique', 'Une erreur technique est survenue : ' + err.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        });
+
+        // Update mode indicator
+        function updateModeIndicator() {
+            const indicator = document.getElementById('modeIndicator');
+            
+            // Utiliser la détection native du navigateur
+            const isOnline = navigator.onLine;
+            
+            if (!isOnline) {
+                // Hors ligne (détection native)
+                indicator.innerHTML = '<i class="fas fa-wifi-slash"></i> Hors ligne';
+                indicator.style.background = 'rgba(255, 152, 0, 0.2)';
+                indicator.style.color = '#ff9800';
+                indicator.style.border = '1px solid rgba(255, 152, 0, 0.4)';
+                localStorage.setItem('app_mode', 'offline');
+            } else {
+                // En ligne
+                indicator.innerHTML = '<i class="fas fa-wifi"></i> En ligne';
+                indicator.style.background = 'rgba(76, 175, 80, 0.2)';
+                indicator.style.color = '#4caf50';
+                indicator.style.border = '1px solid rgba(76, 175, 80, 0.4)';
+                
+                // Ne pas forcer 'online' si l'utilisateur a choisi le mode offline manuellement
+                const currentMode = localStorage.getItem('app_mode');
+                if (currentMode !== 'offline') {
+                    localStorage.setItem('app_mode', 'online');
+                }
+            }
+        }
+
+        // Écouter les événements de connexion natifs de Windows/Browser
+        window.addEventListener('online', function() {
+            console.log('🌐 [CONNEXION] Réseau détecté - En ligne');
+            updateModeIndicator();
+            renderQueue(); // Réafficher la liste avec les bons états de boutons
+            showToast('success', 'Connexion rétablie', 'Vous êtes maintenant en ligne. Vous pouvez envoyer des emails.');
+        });
+
+        window.addEventListener('offline', function() {
+            console.log('📵 [CONNEXION] Réseau perdu - Hors ligne');
+            updateModeIndicator();
+            renderQueue(); // Réafficher la liste avec les bons états de boutons
+            showToast('warning', 'Connexion perdue', 'Vous êtes actuellement hors ligne. L\'envoi d\'emails est désactivé.');
+        });
+
+        // Init
+        updateModeIndicator();
+        loadQueue();
+
+        // Écouter les changements de mode (online/offline) en temps réel
+        window.addEventListener('app-mode-changed', function(event) {
+            console.log('🔔 [FILE ATTENTE] Événement app-mode-changed reçu:', event.detail);
+            const { mode, isOnline } = event.detail;
+            
+            // Mettre à jour l'indicateur de mode
+            updateModeIndicator();
+            
+            // Mettre à jour l'état des boutons d'envoi dans la liste
+            const sendButtons = document.querySelectorAll('.btn-send:not([disabled])');
+            sendButtons.forEach(btn => {
+                if (isOnline && mode === 'online') {
+                    btn.style.opacity = '1';
+                    btn.style.cursor = 'pointer';
+                    console.log('✅ [FILE ATTENTE] Boutons d\'envoi réactivés');
+                } else {
+                    btn.style.opacity = '0.5';
+                    btn.style.cursor = 'not-allowed';
+                    console.log('⚠️ [FILE ATTENTE] Boutons d\'envoi désactivés');
+                }
+            });
+        });
+        console.log('✅ [FILE ATTENTE] Écouteur app-mode-changed installé');
+    </script>
+
+    <!-- Indicateur de connexion réseau global -->
+    <script src="../components/network-indicator.js"></script>
+</body>
+
+</html>

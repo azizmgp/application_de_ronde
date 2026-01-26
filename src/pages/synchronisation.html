@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synchronisation - Application de Ronde</title>
+    <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="../css/historique.css">
+    <style>
+        /* Icônes de secours si FontAwesome ne charge pas */
+        .fa-sync-alt:before {
+            content: "🔄";
+        }
+
+        .fa-check-circle:before {
+            content: "✓";
+        }
+
+        .fa-times-circle:before {
+            content: "✗";
+        }
+
+        .fa-sync:before {
+            content: "🔄";
+        }
+
+        .fa-circle:before {
+            content: "●";
+        }
+
+        .fa-pause:before {
+            content: "⏸";
+        }
+
+        .fa-play:before {
+            content: "▶";
+        }
+
+        .fa-filter:before {
+            content: "🔍";
+        }
+
+        .fa-calendar-alt:before {
+            content: "📅";
+        }
+
+        .fa-arrow-right:before {
+            content: "→";
+        }
+
+        .fa-trash:before {
+            content: "🗑️";
+        }
+
+        .fa-spinner:before {
+            content: "⏳";
+        }
+
+        .fa-history:before {
+            content: "⟲";
+        }
+
+        .fa-info-circle:before {
+            content: "ℹ️";
+        }
+
+        .fa-redo:before {
+            content: "↻";
+        }
+
+        /* Styles de base */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 4rem auto 2rem;
+            padding: 1rem;
+        }
+
+        /* Contrôles compacts */
+        .compact-controls {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stats-mini {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .stat-mini {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .stat-mini i {
+            font-size: 1.5rem;
+            color: #4CAF50;
+        }
+
+        .stat-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #6c757d;
+            margin-top: 0.2rem;
+        }
+
+        .stat-mini:nth-child(1) i {
+            color: #4CAF50;
+        }
+
+        .stat-mini:nth-child(1) .stat-number {
+            color: #4CAF50;
+        }
+
+        .stat-mini:nth-child(2) i {
+            color: #28a745;
+        }
+
+        .stat-mini:nth-child(2) .stat-number {
+            color: #28a745;
+        }
+
+        .stat-mini:nth-child(3) i {
+            color: #dc3545;
+        }
+
+        .stat-mini:nth-child(3) .stat-number {
+            color: #dc3545;
+        }
+
+        /* Filtres */
+        .filters-mini {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+        }
+
+        .filter-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1rem;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            background: #f8f9fa;
+            color: #495057;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover {
+            background: #e9ecef;
+            border-color: #adb5bd;
+            transform: translateY(-1px);
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 0.8rem 1rem;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .search-bar:focus-within {
+            border-color: #4CAF50;
+            box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.1);
+        }
+
+        .search-bar input,
+        .search-bar select {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 0.9rem;
+            color: #495057;
+        }
+
+        /* Tableau */
+        .rapports-table {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .rapports-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .rapports-table th,
+        .rapports-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .rapports-table th {
+            background-color: #b8f1ba;
+            font-weight: 600;
+            color: #000000;
+            font-size: 1rem;
+            padding: 12px 8px;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s ease;
+            border-bottom: 2px solid #b5b6b6;
+        }
+
+        .rapports-table th i {
+            font-weight: 300;
+            margin-right: 8px;
+        }
+
+        .rapports-table th:hover {
+            background-color: #a8e5aa;
+        }
+
+        .rapports-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .rapports-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Actions */
+        .action-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn.danger {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .action-btn.danger:hover {
+            background-color: #c82333;
+        }
+
+        .action-btn.secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        .action-btn.secondary:hover {
+            background-color: #5a6268;
+        }
+
+        /* État vide */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #6c757d;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Live sync panel */
+        .live-sync-panel {
+            background: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .live-sync-panel.paused {
+            background: #fff3cd;
+            border-color: #ffeeba;
+        }
+
+        .live-sync-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-badge.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-badge.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="nav-bar">
+        <a href="javascript:history.back()" class="nav-btn" title="Retour">
+            <i class="fas fa-arrow-left"></i> Retour
+        </a>
+        <h1 class="nav-title">
+            <i class="fas fa-sync-alt"></i>
+            Historique des Synchronisations
+        </h1>
+        <div class="nav-actions">
+            <a href="page_accueil.html" class="nav-btn" title="Accueil">
+                <i class="fas fa-home"></i> Accueil
+            </a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="compact-controls">
+            <!-- Statistiques -->
+            <div class="controls-row">
+                <div class="stats-mini">
+                    <div class="stat-mini">
+                        <i class="fas fa-sync-alt"></i>
+                        <div class="stat-content">
+                            <span class="stat-number" id="totalSyncs">0</span>
+                            <span class="stat-label">Total</span>
+                        </div>
+                    </div>
+                    <div class="stat-mini">
+                        <i class="fas fa-check-circle"></i>
+                        <div class="stat-content">
+                            <span class="stat-number" id="successSyncs">0</span>
+                            <span class="stat-label">Succès</span>
+                        </div>
+                    </div>
+                    <div class="stat-mini">
+                        <i class="fas fa-times-circle"></i>
+                        <div class="stat-content">
+                            <span class="stat-number" id="errorSyncs">0</span>
+                            <span class="stat-label">Échecs</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filters-mini">
+                    <button class="filter-btn" onclick="manualTriggerSync()">
+                        <i class="fas fa-sync"></i>
+                        Lancer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live sync status -->
+            <div class="live-sync-panel" id="autoSyncSection" style="display:none;">
+                <div class="live-sync-info">
+                    <i class="fas fa-circle" id="syncStatusDot" style="font-size: 0.8rem; color: #bdc3c7;"></i>
+                    <strong id="syncStatusTitle">Synchronisation en attente</strong>
+                    <span id="syncStepText" style="font-size: 0.85rem; color: #666;">-</span>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="action-btn secondary" id="pauseBtn" onclick="togglePauseSync()"
+                        style="display:none;">
+                        <i class="fas fa-pause"></i>
+                    </button>
+                    <button class="action-btn secondary" id="resumeBtn" onclick="togglePauseSync()"
+                        style="display:none;">
+                        <i class="fas fa-play"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filtres -->
+            <div class="search-bar">
+                <i class="fas fa-filter"></i>
+                <select id="filterStatus">
+                    <option value="all">Tous les statuts</option>
+                    <option value="success">Succès</option>
+                    <option value="error">Erreurs</option>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 0.8rem; margin-top: 1rem;">
+                <div class="search-bar" style="flex: 1;">
+                    <i class="fas fa-calendar-alt"></i>
+                    <input type="date" id="filterDateFrom" placeholder="Date de">
+                </div>
+                <div class="search-bar" style="flex: 1;">
+                    <i class="fas fa-arrow-right"></i>
+                    <input type="date" id="filterDateTo" placeholder="Date à">
+                </div>
+                <button class="action-btn secondary" onclick="loadSyncHistory()">
+                    <i class="fas fa-sync"></i> Actualiser
+                </button>
+                <button class="action-btn danger" onclick="clearSyncHistory()">
+                    <i class="fas fa-trash"></i> Vider
+                </button>
+            </div>
+        </div>
+
+        <!-- Tableau -->
+        <div class="rapports-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 50px; text-align: center;">STATUT</th>
+                        <th>DATE</th>
+                        <th>UTILISATEUR</th>
+                        <th>RONDES SYNCHRONISÉES</th>
+                        <th>DURÉE</th>
+                        <th style="width: 80px; text-align: right;">ACTIONS</th>
+                    </tr>
+                </thead>
+                <tbody id="syncTableBody">
+                    <!-- Rows -->
+                </tbody>
+            </table>
+
+            <div id="loadingState" style="padding: 3rem; text-align: center; color: #666; display: none;">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p style="margin-top: 1rem;">Chargement...</p>
+            </div>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <i class="fas fa-history"></i>
+                <p>Aucune synchronisation trouvée</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/components.js"></script>
+    <script>
+        let allSyncs = [];
+        let syncStatus = null;
+        let updateInterval = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSyncHistory();
+            initAutoSync();
+        });
+
+        document.getElementById('filterStatus').addEventListener('change', () => displaySyncs(allSyncs));
+        document.getElementById('filterDateFrom').addEventListener('change', () => displaySyncs(allSyncs));
+        document.getElementById('filterDateTo').addEventListener('change', () => displaySyncs(allSyncs));
+
+        async function loadSyncHistory() {
+            const loadingState = document.getElementById('loadingState');
+            const emptyState = document.getElementById('emptyState');
+            const tbody = document.getElementById('syncTableBody');
+
+            tbody.innerHTML = '';
+            loadingState.style.display = 'block';
+            emptyState.style.display = 'none';
+
+            try {
+                const result = await window.electron.invoke('get-sync-history');
+
+                if (result && result.success) {
+                    allSyncs = result.history || [];
+                    displaySyncs(allSyncs);
+                    updateStats(allSyncs);
+                } else {
+                    emptyState.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Erreur:', error);
+                emptyState.style.display = 'block';
+            } finally {
+                loadingState.style.display = 'none';
+            }
+        }
+
+        function displaySyncs(syncs) {
+            const tbody = document.getElementById('syncTableBody');
+            const emptyState = document.getElementById('emptyState');
+
+            const statusFilter = document.getElementById('filterStatus').value;
+            const dateFrom = document.getElementById('filterDateFrom').value;
+            const dateTo = document.getElementById('filterDateTo').value;
+
+            let filtered = syncs.filter(s => s.status !== 'pending' && (s.rondes || 0) > 0);
+
+            if (statusFilter !== 'all') {
+                filtered = filtered.filter(s => s.status === statusFilter);
+            }
+            if (dateFrom) {
+                filtered = filtered.filter(s => new Date(s.timestamp) >= new Date(dateFrom));
+            }
+            if (dateTo) {
+                const toDate = new Date(dateTo);
+                toDate.setHours(23, 59, 59, 999);
+                filtered = filtered.filter(s => new Date(s.timestamp) <= toDate);
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            tbody.innerHTML = '';
+
+            filtered.forEach(sync => {
+                const tr = document.createElement('tr');
+
+                const date = new Date(sync.timestamp);
+                const dateStr = date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                const timeStr = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const durationStr = sync.duration_ms ? `${(sync.duration_ms / 1000).toFixed(0)}s` : '-';
+
+                const isSuccess = sync.status === 'success';
+                const statusIcon = isSuccess
+                    ? '<i class="fas fa-check-circle" style="color:#28a745; font-size: 1.2rem;"></i>'
+                    : '<i class="fas fa-times-circle" style="color:#dc3545; font-size: 1.2rem;"></i>';
+
+                let rondesList = getRondeDetails(sync);
+                let rondeIds = getRondeIds(sync);
+
+                let errorInfo = '';
+                if (!isSuccess && sync.error) {
+                    errorInfo = `<i class="fas fa-info-circle" style="color:#dc3545; margin-left:8px; cursor:help;" title="${escapeHtml(sync.error)}"></i>`;
+                }
+
+                tr.innerHTML = `
+                    <td style="text-align: center;">${statusIcon}</td>
+                    <td>
+                        <div style="font-weight:600; color:#333;">${dateStr}</div>
+                        <div style="font-size:0.8rem; color:#999;">${timeStr}</div>
+                    </td>
+                    <td>${sync.user_email || 'Inconnu'}</td>
+                    <td>
+                        <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+                            ${rondesList.map(r => `<span class="status-badge ${isSuccess ? 'success' : 'error'}">${escapeHtml(r)}</span>`).join('')}
+                            ${errorInfo}
+                        </div>
+                    </td>
+                    <td>${durationStr}</td>
+                    <td style="text-align: right;">
+                        ${!isSuccess ? `
+                            <button class="action-btn secondary" style="padding: 4px 8px;" onclick="retrySync(${JSON.stringify(rondeIds)})" title="Relancer">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                        ` : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateStats(syncs) {
+            const validSyncs = syncs.filter(s => (s.rondes || 0) > 0);
+            document.getElementById('totalSyncs').textContent = validSyncs.length;
+            document.getElementById('successSyncs').textContent = validSyncs.filter(s => s.status === 'success').length;
+            document.getElementById('errorSyncs').textContent = validSyncs.filter(s => s.status === 'error').length;
+        }
+
+        function getRondeDetails(sync) {
+            try {
+                if (sync.details) {
+                    const details = typeof sync.details === 'string' ? JSON.parse(sync.details) : sync.details;
+                    if (details.rondes && Array.isArray(details.rondes.synced)) {
+                        return details.rondes.synced.map(r => r.id_lisible || r.id || 'Inconnue');
+                    } else if (details.id_lisible) {
+                        return [details.id_lisible];
+                    }
+                }
+            } catch (e) { }
+            return sync.id ? [sync.id] : ['-'];
+        }
+
+        function getRondeIds(sync) {
+            try {
+                if (sync.details) {
+                    const details = typeof sync.details === 'string' ? JSON.parse(sync.details) : sync.details;
+                    if (details.rondes && Array.isArray(details.rondes.synced)) {
+                        return details.rondes.synced.map(r => r.id || r.ronde_id);
+                    } else if (details.ronde_id) {
+                        return [details.ronde_id];
+                    }
+                }
+            } catch (e) { }
+            return [sync.id];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function clearSyncHistory() {
+            if (confirm('Vider tout l\'historique ?')) {
+                await window.electron.invoke('clear-sync-history');
+                loadSyncHistory();
+            }
+        }
+
+        async function retrySync(rondeIds) {
+            if (confirm(`Relancer ${rondeIds.length} ronde(s) ?`)) {
+                await window.electron.invoke('retry-sync-rondes', { rondeIds });
+                setTimeout(loadSyncHistory, 1500);
+            }
+        }
+
+        async function initAutoSync() {
+            try {
+                await window.electron.invoke('subscribe-sync-events');
+                window.electron.receive('sync-event', handleSyncEvent);
+                await refreshSync();
+                updateInterval = setInterval(refreshSync, 3000);
+            } catch (e) { console.error(e); }
+        }
+
+        async function refreshSync() {
+            try {
+                const status = await window.electron.invoke('get-sync-status');
+                updateUI(status);
+            } catch (e) { }
+        }
+
+        function updateUI(status) {
+            const section = document.getElementById('autoSyncSection');
+            const dot = document.getElementById('syncStatusDot');
+            const title = document.getElementById('syncStatusTitle');
+            const stepText = document.getElementById('syncStepText');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resumeBtn = document.getElementById('resumeBtn');
+
+            section.style.display = 'flex';
+
+            if (!status || !status.success) {
+                dot.style.color = '#dc3545';
+                title.textContent = 'Service Sync inactif';
+                return;
+            }
+
+            if (status.isRunning) {
+                section.classList.remove('paused');
+                dot.style.color = '#28a745';
+                title.textContent = 'Synchronisation en cours...';
+                if (status.currentSync) {
+                    stepText.textContent = `${status.currentSync.id_lisible || ''} : ${status.currentSync.message || ''}`;
+                }
+                pauseBtn.style.display = 'inline-flex';
+                resumeBtn.style.display = 'none';
+            } else if (status.isPaused) {
+                section.classList.add('paused');
+                dot.style.color = '#ffc107';
+                title.textContent = 'Synchronisation en pause';
+                stepText.textContent = '';
+                pauseBtn.style.display = 'none';
+                resumeBtn.style.display = 'inline-flex';
+            } else {
+                section.classList.remove('paused');
+                dot.style.color = '#6c757d';
+                title.textContent = status.queueLength > 0 ? `${status.queueLength} ronde(s) en attente` : 'Synchronisation en attente';
+                stepText.textContent = '';
+                pauseBtn.style.display = 'none';
+                resumeBtn.style.display = 'none';
+            }
+        }
+
+        function handleSyncEvent(event) {
+            refreshSync();
+            if (event.type === 'sync-completed' || event.type === 'ronde-synced') {
+                loadSyncHistory();
+            }
+        }
+
+        async function manualTriggerSync() {
+            await window.electron.invoke('start-auto-sync', { source: 'manuel' });
+            refreshSync();
+        }
+
+        async function togglePauseSync() {
+            const status = await window.electron.invoke('get-sync-status');
+            if (status?.isPaused) await window.electron.invoke('resume-sync');
+            else await window.electron.invoke('pause-sync');
+            refreshSync();
+        }
+    </script>
+
+    <script src="../components/network-indicator.js"></script>
+</body>
+
+</html>

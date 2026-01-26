@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?> 
+<CORSConfiguration> 
+    <CORSRule> 
+        <ID>AllowAll</ID> 
+        <AllowedOrigin>*</AllowedOrigin> 
+        <AllowedMethod>GET</AllowedMethod> 
+        <AllowedMethod>POST</AllowedMethod> 
+        <AllowedMethod>PUT</AllowedMethod> 
+        <AllowedMethod>DELETE</AllowedMethod> 
+        <AllowedMethod>OPTIONS</AllowedMethod> 
+        <AllowedMethod>HEAD</AllowedMethod> 
+        <AllowedHeader>*</AllowedHeader> 
+        <ExposeHeader>ETag</ExposeHeader> 
+        <MaxAgeSeconds>3600</MaxAgeSeconds> 
+    </CORSRule> 
+</CORSConfiguration> 
