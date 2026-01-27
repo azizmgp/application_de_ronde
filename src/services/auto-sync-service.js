@@ -426,9 +426,22 @@ class AutoSyncService extends EventEmitter {
                         return;
                     }
 
-                    // Upload vers MinIO avec un nom unique
                     const objectName = `ronde_${newRondeId}_${photo.filename || Date.now() + '.jpg'}`;
-                    await minio.uploadFile('ronde-photos', objectName, photoPath);
+                    const bucketPhotos = 'ronde-photos';
+
+                    // Sync partielle (delta) : ne pas ré-envoyer une photo déjà présente sur MinIO
+                    try {
+                        const exists = await minio.objectExists(objectName, bucketPhotos);
+                        if (exists) {
+                            console.log(`[AUTO-SYNC] ⏭️ Photo déjà présente (delta): ${objectName}`);
+                            return;
+                        }
+                    } catch (errStat) {
+                        // Si objectExists échoue (réseau, etc.), on tente l'upload
+                        console.warn(`[AUTO-SYNC] objectExists échec pour ${objectName}, upload:`, errStat.message);
+                    }
+
+                    await minio.uploadFile(photoPath, objectName, bucketPhotos);
 
                     console.log(`[AUTO-SYNC] ✅ Photo uploadée: ${objectName}`);
                 } catch (err) {

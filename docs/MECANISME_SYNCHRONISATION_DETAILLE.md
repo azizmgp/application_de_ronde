@@ -293,6 +293,17 @@ Les rondes sont synchronisées dans cet ordre :
 2. **Rondes terminées** mais non validées ensuite
 3. **Par date** (plus récentes d'abord)
 
+### Sync partielle (delta)
+
+Pour aller plus vite, la synchronisation envoie **uniquement les nouvelles données** depuis la dernière tentative :
+
+- **Rondes** : seules les rondes en `pending` ou `error` (non encore `synced`) sont prises en compte.
+- **Photos** : avant chaque upload vers MinIO, le service vérifie si l’objet existe déjà (`objectExists`) dans le bucket `ronde-photos`. Si oui, l’upload est **ignoré** (pas de ré-envoi). Cela accélère notamment :
+  - les **retry** après un échec partiel (photos déjà envoyées, erreur rapport/réseau) ;
+  - le cas **ronde commencée en ligne, finie en offline** (même ID côté serveur, photos déjà présentes éventuelles).
+
+Le rapport et les métadonnées ronde sont toujours mis à jour à chaque sync pour la ronde concernée.
+
 ### Gestion des Erreurs
 
 **Retry automatique :**
@@ -361,4 +372,4 @@ La synchronisation se déclenche automatiquement :
 
 ---
 
-**Dernière mise à jour :** 21/01/2026
+**Dernière mise à jour :** 26/01/2026
