@@ -5,6 +5,8 @@ config.env
 
 # Fichiers de base de données
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 
 # Logs
@@ -48,6 +50,8 @@ config.env
 
 # Fichiers de base de données
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 
 # Logs
@@ -95,6 +99,8 @@ config.env
 
 # Fichiers de base de données
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 
 # Logs
@@ -137,6 +143,8 @@ config.env
 
 # Fichiers de base de données
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 
 # Logs

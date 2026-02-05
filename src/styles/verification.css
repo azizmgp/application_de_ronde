@@ -2429,11 +2429,11 @@
     50% { transform: scale(1.1); }
 }
 
-/* Titre de vérification avec compteur - même style que "Étape X/Y" */
+/* Titre de vérification avec compteur - contraste renforcé pour lire les numéros (0/1 questions) */
 .verification-header h1 {
     font-size: 1.25rem;
-    color: #334155;
-    font-weight: 500;
+    color: #1e293b;
+    font-weight: 600;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2563,16 +2563,37 @@
 
 /* Bloc "texte seul" : procédure / intro sans réponse ni commentaire */
 .equipment-card--texte-seul .equipment-card-content { flex: 1; min-width: 0; }
+/* Numéro du bloc visible : fond sombre + texte blanc (contraste suffisant) */
+.equipment-card--texte-seul .equipment-icon {
+    background: linear-gradient(135deg, #475569 0%, #334155 100%) !important;
+    color: #fff !important;
+    font-weight: 700;
+}
 .equipment-card--texte-seul .equipment-title .equipment-title-text { font-weight: 700; }
+/* Zone texte seul : sauts de ligne + indentation (espaces/tabulations) respectés comme dans Excel */
 .texte-seul-body {
-    white-space: pre-wrap;
-    line-height: 1.5;
+    white-space: pre-wrap;  /* préserve espaces et retours à la ligne, décale = décalage à l'affichage */
+    line-height: 1.45;
     color: #333;
     font-size: 0.95rem;
+    margin: 0;
+    padding: 0;
 }
 .equipment-card--texte-seul .texte-seul-body { margin-top: 4px; }
 .equipment-item.texte-seul-item { background: transparent; }
 .equipment-item.texte-seul-item .equipment-title .equipment-title-text { font-weight: 700; }
+
+/* Bloc "texte seul sans titre" (continuation) : pas de ligne de titre, uniquement le corps pour enchaîner après un texte seul avec titre */
+.equipment-card--texte-seul-sans-titre .equipment-card-content { padding-top: 0.25rem; }
+.equipment-card--texte-seul-sans-titre .texte-seul-body { margin-top: 0; }
+.equipment-item.texte-seul-sans-titre-item .equipment-card--texte-seul-sans-titre { margin-top: 0; }
+
+/* Numéro visible sur les blocs texte seul (équivalent section) */
+.equipment-item.texte-seul-item .equipment-icon {
+    background: linear-gradient(135deg, #475569 0%, #334155 100%) !important;
+    color: #fff !important;
+    font-weight: 700;
+}
 
 /* Signature opérateur en fin de vérification */
 .signature-operator-section { margin-top: 1.5rem; }

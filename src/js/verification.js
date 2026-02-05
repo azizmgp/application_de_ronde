@@ -3250,13 +3250,19 @@ function genererContenuVerificationDynamique() {
             `;
 
             // Bloc texte seul : si titre contient un retour à la ligne, 1re ligne = titre en-tête, le reste = corps (sans nouvelle colonne)
+            // Convention "sans titre" : cellule qui COMMENCE par un saut de ligne (Alt+Entrée en 1er) → uniquement le corps (continuation)
+            // Important : détecter le \n AVANT .trim() car trim() supprime les \n en début/fin
             let questionTitleHtml;
+            let isTexteSeulSansTitre = false;
             if (question.type === 'texte_seul') {
-                const raw = (question.titre || '').trim();
+                const raw0 = (question.titre || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+                const commenceParSautDeLigne = raw0.startsWith('\n');
+                const raw = raw0.trim();
                 const idx = raw.indexOf('\n');
-                const titreLigne1 = idx >= 0 ? raw.substring(0, idx).trim() : '';
+                const titreLigne1 = commenceParSautDeLigne ? '' : (idx >= 0 ? raw.substring(0, idx).trim() : '');
+                isTexteSeulSansTitre = commenceParSautDeLigne || !titreLigne1;
                 const titreEscapedForHeader = titreLigne1.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-                questionTitleHtml = `<div class="equipment-title equipment-title--texte-seul"><div class="equipment-icon">${displayNumero}</div>${titreLigne1 ? `<span class="equipment-title-text">${titreEscapedForHeader}</span>` : ''}</div>`;
+                questionTitleHtml = isTexteSeulSansTitre ? '' : `<div class="equipment-title equipment-title--texte-seul"><div class="equipment-icon">${displayNumero}</div>${titreLigne1 ? `<span class="equipment-title-text">${titreEscapedForHeader}</span>` : ''}</div>`;
             } else {
                 questionTitleHtml = `
                 <div class="equipment-title">
@@ -3268,7 +3274,7 @@ function genererContenuVerificationDynamique() {
 
             const cardVisualHtml = photoThumbnailHtml ? `<div class="equipment-card-visual">${photoThumbnailHtml}</div>` : '';
             const buildCard = (controlsHtml) => `
-                <div class="equipment-card${question.type === 'texte_seul' ? ' equipment-card--texte-seul' : ''}">
+                <div class="equipment-card${question.type === 'texte_seul' ? ' equipment-card--texte-seul' + (isTexteSeulSansTitre ? ' equipment-card--texte-seul-sans-titre' : '') : ''}">
                     <div class="equipment-card-content">
                         ${questionTitleHtml}
                         ${controlsHtml}
@@ -3279,14 +3285,17 @@ function genererContenuVerificationDynamique() {
             `;
 
             if (question.type === 'texte_seul') {
-                // Bloc texte seul : 1re ligne = titre (en-tête), reste = corps ; si une seule ligne, tout dans le corps
-                const raw = (question.titre || '').trim();
+                // Bloc texte seul : 1re ligne = titre (en-tête), reste = corps ; reprendre exactement les sauts de ligne Excel
+                const raw0 = (question.titre || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+                const commenceParSautDeLigne = raw0.startsWith('\n');
+                const raw = raw0.trim();
                 const idx = raw.indexOf('\n');
-                const bodyRaw = idx >= 0 ? raw.substring(idx + 1).trim() : raw;
+                const bodyRaw = commenceParSautDeLigne ? raw : (idx >= 0 ? raw.substring(idx + 1) : raw);
                 const bodyEscaped = bodyRaw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-                const bodyWithBreaks = bodyEscaped.replace(/\n/g, '<br>');
-                const texteSeulHtml = bodyRaw ? `<div class="texte-seul-body">${bodyWithBreaks}</div>` : '';
+                // Garder les \n dans le HTML : le CSS white-space: pre-line affichera les retours à la ligne comme dans Excel
+                const texteSeulHtml = bodyRaw ? `<div class="texte-seul-body">${bodyEscaped}</div>` : '';
                 sectionContent = buildCard(texteSeulHtml);
+                if (isTexteSeulSansTitre) section.classList.add('texte-seul-sans-titre-item');
             } else if (question.type === 'choix') {
                 // Question à choix multiples
                 const dataQuestionValue = `choix-${question.numero}`;
@@ -3889,14 +3898,20 @@ function genererContenuVerificationDynamiqueSimple() {
             }
             content = `<div class="equipment-title"><div class="equipment-icon ${getDigitClass(q.numero)}">${q.numero}</div><span class="equipment-title-text">${q.titre || 'Question '+q.numero}</span>${pastille}</div><div class='level-input-group'><input type='number' class='level-input dynamic-input' data-question='mesure-${q.numero}' data-question-numero='${q.numero}' placeholder='0'>${uniteHtml}</div>`;
         } else if (q.type === 'texte_seul') {
-            const raw = (q.titre || '').trim();
+            const raw0 = (q.titre || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+            const commenceParSautDeLigne = raw0.startsWith('\n');
+            const raw = raw0.trim();
             const idx = raw.indexOf('\n');
-            const titreLigne1 = idx >= 0 ? raw.substring(0, idx).trim() : '';
-            const bodyRaw = idx >= 0 ? raw.substring(idx + 1).trim() : raw;
-            const titreEscaped = titreLigne1.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            const bodyEscaped = bodyRaw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-            const bodyWithBreaks = bodyEscaped.replace(/\n/g, '<br>');
-            content = `<div class="equipment-title"><div class="equipment-icon ${getDigitClass(q.numero)}">${q.numero}</div>${titreLigne1 ? `<span class="equipment-title-text">${titreEscaped}</span>` : '<span class="equipment-title-text">Texte</span>'}${pastille}</div><div class="texte-seul-body">${bodyRaw ? bodyWithBreaks : ''}</div>`;
+            const titreLigne1 = commenceParSautDeLigne ? '' : (idx >= 0 ? raw.substring(0, idx).trim() : '');
+            const bodyRaw = commenceParSautDeLigne ? raw : (idx >= 0 ? raw.substring(idx + 1) : raw);
+            const bodyEscaped = (bodyRaw || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            const isSansTitre = commenceParSautDeLigne || !titreLigne1;
+            if (isSansTitre) {
+                content = `<div class="equipment-card equipment-card--texte-seul equipment-card--texte-seul-sans-titre"><div class="equipment-card-content"><div class="texte-seul-body">${bodyRaw ? bodyEscaped : ''}</div></div></div>`;
+            } else {
+                const titreEscaped = titreLigne1.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                content = `<div class="equipment-title"><div class="equipment-icon ${getDigitClass(q.numero)}">${q.numero}</div><span class="equipment-title-text">${titreEscaped}</span>${pastille}</div><div class="texte-seul-body">${bodyRaw ? bodyEscaped : ''}</div>`;
+            }
         } else { // commentaire
             content = `<div class="equipment-title"><div class="equipment-icon ${getDigitClass(q.numero)}">${q.numero}</div><span class="equipment-title-text">${q.titre || 'Question '+q.numero}</span>${pastille}</div><div class='comment-input-group'><textarea class='comment-input dynamic-input' rows='3' data-question='commentaire-${q.numero}' data-question-numero='${q.numero}' placeholder='Saisissez vos observations...'></textarea></div>`;
         }
