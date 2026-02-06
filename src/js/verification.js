@@ -19,6 +19,8 @@ function getLocalDateTime() {
 let etapeNumero = null;
 let verifNumero = null;
 let startFresh = false; // Flag pour indiquer si on commence une nouvelle ronde vierge
+/** Étape "Signature de fin de ronde" toujours en dernière (liée à toute la ronde, pas à une vérification) */
+let isEtapeSignatureActive = false;
 let etapesData = [];
 let verificationsParEtape = {};
 let verificationActuelle = null;
@@ -152,7 +154,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     etapeNumero = parseInt(urlParams.get('etape')) || 1;
     verifNumero = parseInt(urlParams.get('verification')) || 0;
     const spaFromParam = urlParams.get('spa_from');
-    
+    if (urlParams.get('signature') === '1') {
+        isEtapeSignatureActive = true;
+        console.log('[OPTIM VERIF] Ouverture directe sur l’étape Signature de fin de ronde');
+    }
     console.log(`[OPTIM VERIF] Vérification demandée: étape ${etapeNumero}, vérification ${verifNumero}`);
     
     // Note: Suppression de la validation d'accès ici - on laisse l'utilisateur voir toutes les étapes
@@ -1299,7 +1304,7 @@ function updateSidebar() {
             }
         }
         
-        const isCurrent = etape.numero === etapeNumero;
+        const isCurrent = !isEtapeSignatureActive && etape.numero === etapeNumero;
         
         // DEBUG : Afficher les détails pour chaque étape
         console.log(`[DEBUG SIDEBAR] Étape ${etape.numero}: nbVerifs=${nbVerifs}, nbDone=${nbDone}, nbSkipped=${nbSkipped}, verifs=`, etapeVerifs);
@@ -1440,6 +1445,26 @@ function updateSidebar() {
             stepsList.appendChild(verifList);
         }
     });
+
+    // Étape fixe "Signature de fin de ronde" (toujours en dernière, liée à toute la ronde)
+    const signatureCard = document.createElement('div');
+    signatureCard.className = 'step-item' + (isEtapeSignatureActive ? ' active' : '');
+    signatureCard.style.cursor = isEtapeSignatureActive ? 'default' : 'pointer';
+    signatureCard.style.marginBottom = '4px';
+    signatureCard.innerHTML = `
+        <div class="step-status-dot"></div>
+        <div class="step-card-header">
+            <div class="step-info">
+                <span class="step-number"><i class="fas fa-signature" style="font-size:12px;"></i></span>
+                <div class="step-title">Signature de fin de ronde</div>
+            </div>
+            <div class="step-meta"><div class="step-verif-count">—</div></div>
+        </div>
+    `;
+    if (!isEtapeSignatureActive) {
+        signatureCard.addEventListener('click', () => goToEtapeSignature());
+    }
+    stepsList.appendChild(signatureCard);
 }
 
 // Fonction pour restaurer les valeurs dans l'interface
@@ -3041,6 +3066,12 @@ function afficherErreur(message) {
 function genererContenuVerificationDynamique() {
     const verificationBody = document.querySelector('.verification-body');
     if (!verificationBody) return;
+
+    // Étape "Signature de fin de ronde" : toujours en dernière, dédiée à toute la ronde (pas à une vérification)
+    if (isEtapeSignatureActive) {
+        renderEtapeSignatureContent();
+        return;
+    }
     
     // Palette de couleurs cyclique (doit être accessible partout dans la fonction)
     const colorClasses = [
@@ -6335,7 +6366,7 @@ function updateGlobalProgressBar() {
     updateAllProgressBars();
 }
 
-// NOUVELLE FONCTION : Mettre à jour l'affichage du bouton "Terminer la ronde"
+// NOUVELLE FONCTION : Mettre à jour l'affichage du bouton (étape signature = "Valider et terminer" sinon "Continuer vers la signature")
 function updateTerminerButton(totalDone, totalVerifications) {
     try {
         const terminerBtn = document.getElementById('terminerRondeBtn');
@@ -6346,21 +6377,27 @@ function updateTerminerButton(totalDone, totalVerifications) {
             return;
         }
         
-        // Afficher le bouton "Terminer" si toutes les vérifications sont terminées
-        if (totalDone > 0 && totalDone >= totalVerifications) {
-            console.log('🏁 [TERMINER BTN] Toutes les vérifications terminées, affichage du bouton de finalisation');
-            
-            // Cacher le bouton normal
+        if (isEtapeSignatureActive) {
             if (saveBtn) saveBtn.style.display = 'none';
-            
-            // Afficher le bouton de finalisation
             terminerBtn.style.display = 'inline-block';
-            
-            // Ajouter une animation d'apparition
+            terminerBtn.innerHTML = '<i class="fas fa-check"></i> Valider et terminer la ronde';
+            terminerBtn.style.backgroundColor = '#27ae60';
+            terminerBtn.style.fontSize = '1.1em';
+            terminerBtn.style.fontWeight = 'bold';
+            return;
+        }
+        
+        // Afficher "Continuer vers la signature" dès qu'on est à la dernière vérification (permettre de signer et partir même si tout n'est pas complété)
+        const isLastVerif = isLastVerification();
+        if (isLastVerif) {
+            if (saveBtn) saveBtn.style.display = 'none';
+            terminerBtn.style.display = 'inline-block';
+            terminerBtn.innerHTML = '<i class="fas fa-signature"></i> Continuer vers la signature';
+            terminerBtn.style.backgroundColor = '#27ae60';
+            terminerBtn.style.fontSize = '1.1em';
+            terminerBtn.style.fontWeight = 'bold';
             terminerBtn.style.animation = 'fadeInScale 0.5s ease-out';
-            
         } else {
-            // Cacher le bouton "Terminer" et afficher le bouton normal
             terminerBtn.style.display = 'none';
             if (saveBtn) saveBtn.style.display = 'inline-block';
         }
@@ -6376,12 +6413,8 @@ function initializeTerminerButton() {
         const terminerBtn = document.getElementById('terminerRondeBtn');
         
         if (terminerBtn) {
-            // Supprimer les événements existants pour éviter les doublons
             terminerBtn.removeEventListener('click', handleTerminerRonde);
-            
-            // Ajouter le nouvel événement
             terminerBtn.addEventListener('click', handleTerminerRonde);
-            
             console.log('✅ [TERMINER BTN] Événement de clic initialisé pour le bouton de finalisation');
         } else {
             console.warn('[TERMINER BTN] Bouton terminerRondeBtn non trouvé lors de l\'initialisation');
@@ -6391,34 +6424,124 @@ function initializeTerminerButton() {
     }
 }
 
-// NOUVELLE FONCTION : Gérer le clic sur le bouton "Terminer la ronde"
-async function handleTerminerRonde() {
+/** Passe à l’étape "Signature de fin de ronde" (toujours en dernière, liée à toute la ronde) */
+function goToEtapeSignature() {
+    console.log('🏁 [SIGNATURE ÉTAPE] Passage à l’étape Signature de fin de ronde');
+    isEtapeSignatureActive = true;
+    updateTerminerButton(0, 0); // force refresh avec total pour afficher le bon libellé
+    const progression = calculateProgression(etapesData, verificationsParEtape);
+    if (typeof updateTerminerButton === 'function') {
+        const total = progression.totalVerifications || 0;
+        const done = progression.completedVerifications || 0;
+        updateTerminerButton(done, total);
+    }
+    updateSidebar();
+    genererContenuVerificationDynamique();
+}
+
+/** Affiche le contenu de l’étape Signature (vue principale, pas une modale) */
+function renderEtapeSignatureContent() {
+    const verificationBody = document.querySelector('.verification-body');
+    if (!verificationBody) return;
+    let operatorName = '';
     try {
-        console.log('🏁 [TERMINER BTN] Clic sur le bouton de finalisation détecté');
-        
-        // Désactiver le bouton pour éviter les clics multiples
-        const terminerBtn = document.getElementById('terminerRondeBtn');
+        const u = JSON.parse(localStorage.getItem('user') || '{}');
+        operatorName = (u.prenom && u.nom) ? (u.prenom + ' ' + u.nom) : (u.email || 'Opérateur');
+    } catch (e) { operatorName = 'Opérateur'; }
+    verificationBody.innerHTML = `
+        <div class="etape-signature-content">
+            <h3 class="signature-fin-ronde-title"><i class="fas fa-signature"></i> Signature de fin de ronde</h3>
+            <p class="signature-fin-ronde-desc">Veuillez signer ci-dessous pour valider la clôture de la ronde. Cette signature engage l’opérateur pour l’ensemble de la ronde.</p>
+            <div class="signature-fin-ronde-operator">
+                <label>Signé par :</label>
+                <span class="signature-fin-ronde-operator-name">${operatorName}</span>
+            </div>
+            <div class="signature-fin-ronde-pad-wrap">
+                <canvas id="signatureFinRondeCanvasStep" class="signature-fin-ronde-canvas" width="560" height="220"></canvas>
+                <div class="signature-fin-ronde-actions">
+                    <button type="button" class="action-btn secondary" id="signatureFinRondeClearBtnStep"><i class="fas fa-eraser"></i> Effacer</button>
+                </div>
+            </div>
+        </div>`;
+    const canvas = document.getElementById('signatureFinRondeCanvasStep');
+    if (canvas && canvas.getContext('2d')) {
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        let drawing = false, lastX = 0, lastY = 0;
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: (clientX - rect.left) * scaleX, y: (clientY - rect.top) * scaleY };
+        }
+        function start(e) { e.preventDefault(); drawing = true; const p = getPos(e); lastX = p.x; lastY = p.y; }
+        function move(e) {
+            e.preventDefault();
+            if (!drawing) return;
+            const p = getPos(e);
+            ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(lastX, lastY); ctx.lineTo(p.x, p.y); ctx.stroke();
+            lastX = p.x; lastY = p.y;
+        }
+        function end(e) { e.preventDefault(); drawing = false; }
+        canvas.addEventListener('pointerdown', start);
+        canvas.addEventListener('pointermove', move);
+        canvas.addEventListener('pointerup', end);
+        canvas.addEventListener('pointerleave', end);
+        const clearBtn = document.getElementById('signatureFinRondeClearBtnStep');
+        if (clearBtn) clearBtn.onclick = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); };
+    }
+}
+
+// Gérer le clic : soit "Continuer vers la signature", soit "Valider et terminer la ronde" (étape signature)
+async function handleTerminerRonde() {
+    console.log('🏁 [TERMINER BTN] Clic sur le bouton de finalisation');
+    const terminerBtn = document.getElementById('terminerRondeBtn');
+    if (isEtapeSignatureActive) {
+        const canvas = document.getElementById('signatureFinRondeCanvasStep');
+        if (!canvas) {
+            if (terminerBtn) terminerBtn.disabled = false;
+            return;
+        }
+        const dataUrl = canvas.toDataURL('image/png');
+        if (!dataUrl || dataUrl.length < 100) {
+            if (typeof showStatusMessage === 'function') showStatusMessage('Veuillez signer dans la zone ci-dessus.', 'warning');
+            return;
+        }
+        let operatorName = '';
+        try {
+            const u = JSON.parse(localStorage.getItem('user') || '{}');
+            operatorName = (u.prenom && u.nom) ? (u.prenom + ' ' + u.nom) : (u.email || '');
+        } catch (e) {}
+        const rondeIdLisible = localStorage.getItem('rondeActuelleIdLisible') || rondeId;
+        const allVerifications = JSON.parse(localStorage.getItem('verifications') || '{}');
+        const sig = { dataUrl, operatorName, date: new Date().toISOString() };
+        if (!allVerifications[rondeIdLisible]) allVerifications[rondeIdLisible] = {};
+        allVerifications[rondeIdLisible].__signatureFinRonde = sig;
+        if (rondeId && String(rondeId) !== String(rondeIdLisible)) {
+            if (!allVerifications[rondeId]) allVerifications[rondeId] = {};
+            allVerifications[rondeId].__signatureFinRonde = sig;
+        }
+        localStorage.setItem('verifications', JSON.stringify(allVerifications));
         if (terminerBtn) {
             terminerBtn.disabled = true;
             terminerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Finalisation en cours...';
         }
-        
-        // Appeler la fonction de finalisation
-        await validerEtTerminerRonde();
-        
-    } catch (error) {
-        console.error('❌ [TERMINER BTN] Erreur lors de la finalisation:', error);
-        
-        // Réactiver le bouton en cas d'erreur
-        const terminerBtn = document.getElementById('terminerRondeBtn');
+        try {
+            await validerEtTerminerRonde();
+        } catch (error) {
+            console.error('❌ [TERMINER BTN] Erreur lors de la finalisation:', error);
+            if (typeof showStatusMessage === 'function') showStatusMessage(`Erreur: ${error.message}`, 'error');
+        }
         if (terminerBtn) {
             terminerBtn.disabled = false;
-            terminerBtn.innerHTML = '<i class="fas fa-flag-checkered"></i> Terminer la ronde';
+            terminerBtn.innerHTML = '<i class="fas fa-check"></i> Valider et terminer la ronde';
         }
-        
-        // Afficher un message d'erreur
-        showStatusMessage(`Erreur lors de la finalisation: ${error.message}`, 'error');
+        return;
     }
+    goToEtapeSignature();
 }
 
 // ========================================

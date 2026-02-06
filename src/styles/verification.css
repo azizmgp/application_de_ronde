@@ -541,6 +541,7 @@
     background: linear-gradient(135deg, white 0%, var(--blue-50) 100%);
     border-bottom: 1px solid var(--slate-200);
     padding: 12px 16px;
+    padding-right: 130px; /* réserve la place pour le badge "En ligne" (fixed en haut à droite) */
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   }
   
@@ -828,9 +829,9 @@
   }
   
   .radio-option input[type="radio"] {
-    width: 14px;
-    height: 14px;
-    accent-color: #222;
+    width: 17px;
+    height: 17px;
+    accent-color: #0011ff;
   }
   
   .radio-option.problem input[type="radio"] {
@@ -2637,6 +2638,67 @@
     background: #fff;
 }
 .signature-meta { margin: 0; font-size: 0.875rem; color: #666; }
+
+/* Modal signature de fin de ronde */
+.signature-fin-ronde-modal {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10000;
+}
+.signature-fin-ronde-content {
+    background: #fff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 480px;
+    width: 90%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+}
+.signature-fin-ronde-title {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.25rem;
+    color: #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.signature-fin-ronde-title i { color: #3498db; }
+.signature-fin-ronde-desc { margin: 0 0 1rem 0; color: #64748b; font-size: 0.9rem; }
+.signature-fin-ronde-operator {
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+}
+.signature-fin-ronde-operator label { color: #64748b; margin-right: 0.5rem; }
+.signature-fin-ronde-operator-name { font-weight: 600; color: #1e293b; }
+.signature-fin-ronde-pad-wrap { margin-bottom: 1rem; }
+.signature-fin-ronde-canvas {
+    display: block;
+    border: 2px dashed #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    cursor: crosshair;
+    width: 100%;
+    max-width: 760px;
+    min-width: 600px;
+    min-height: 320px;
+    height: 220px;
+    touch-action: none;
+}
+.signature-fin-ronde-actions { margin-top: 0.5rem; }
+.signature-fin-ronde-buttons {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+/* Étape "Signature de fin de ronde" (contenu dans le corps de la page, pas modale) */
+.etape-signature-content {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 1.5rem;
+}
+.etape-signature-content .signature-fin-ronde-title { margin-top: 0; }
 
 .equipment-card .radio-group,
 .equipment-card .level-input-group,

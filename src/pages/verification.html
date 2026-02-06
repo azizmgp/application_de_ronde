@@ -264,6 +264,28 @@
         </div>
     </div>
 
+    <!-- Modal signature de fin de ronde -->
+    <div id="signatureFinRondeModal" class="signature-fin-ronde-modal" style="display: none;">
+        <div class="signature-fin-ronde-content">
+            <h3 class="signature-fin-ronde-title"><i class="fas fa-signature"></i> Signature de fin de ronde</h3>
+            <p class="signature-fin-ronde-desc">Veuillez signer ci-dessous pour valider la clôture de la ronde.</p>
+            <div class="signature-fin-ronde-operator">
+                <label>Signé par :</label>
+                <span id="signatureFinRondeOperatorName" class="signature-fin-ronde-operator-name">—</span>
+            </div>
+            <div class="signature-fin-ronde-pad-wrap">
+                <canvas id="signatureFinRondeCanvas" class="signature-fin-ronde-canvas" width="400" height="160"></canvas>
+                <div class="signature-fin-ronde-actions">
+                    <button type="button" class="action-btn secondary" id="signatureFinRondeClearBtn"><i class="fas fa-eraser"></i> Effacer</button>
+                </div>
+            </div>
+            <div class="signature-fin-ronde-buttons">
+                <button type="button" class="action-btn secondary" id="signatureFinRondeCancelBtn">Annuler</button>
+                <button type="button" class="action-btn primary" id="signatureFinRondeConfirmBtn"><i class="fas fa-check"></i> Valider et terminer la ronde</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Écran de chargement pour la finalisation de ronde -->
     <div id="finalisationLoadingScreen" class="loading-screen" style="display: none;">
         <div class="loading-content">

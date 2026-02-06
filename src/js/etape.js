@@ -1287,6 +1287,27 @@ function afficherEtapesDansLaSidebar() {
         
         stepsListContainer.appendChild(etapeCard);
     });
+
+    // Étape fixe "Signature de fin de ronde" (toujours en dernière, liée à toute la ronde)
+    const lastEtapeNum = etapesData.length > 0 ? etapesData[etapesData.length - 1].numero : 1;
+    const signatureCard = document.createElement('div');
+    signatureCard.className = 'step-item future';
+    signatureCard.style.cursor = 'pointer';
+    signatureCard.style.marginBottom = '4px';
+    signatureCard.innerHTML = `
+        <div class="step-status-dot"></div>
+        <div class="step-card-header" style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+            <div class="step-info" style="display:flex;align-items:center;gap:12px;flex:1;">
+                <span class="step-number" style="font-size:10px;"><i class="fas fa-signature"></i></span>
+                <div class="step-title" style="flex:1;">Signature de fin de ronde</div>
+            </div>
+            <div class="step-meta" style="font-size:11px;color:#6b7280;">—</div>
+        </div>
+    `;
+    signatureCard.addEventListener('click', () => {
+        window.location.href = `verification.html?etape=${lastEtapeNum}&verification=0&signature=1`;
+    });
+    stepsListContainer.appendChild(signatureCard);
     
     // Mettre à jour la barre de progression
     updateProgressBar();

@@ -3224,6 +3224,21 @@
                     etapesHTML += `</div>`;
                 }
 
+                // Signature de fin de ronde (à droite, avec "Signé par [nom]")
+                if (verifsData && verifsData.__signatureFinRonde) {
+                    const sig = verifsData.__signatureFinRonde;
+                    const sigDate = sig.date ? new Date(sig.date).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+                    etapesHTML += `
+                    <div style="margin-top: 40px; padding-top: 24px; border-top: 1px solid #e5e7eb; display: flex; justify-content: flex-end; align-items: flex-start; gap: 24px; flex-wrap: wrap;">
+                        <div style="text-align: right; max-width: 280px;">
+                            <div style="font-weight: 600; font-size: 14px; color: #374151; margin-bottom: 6px; font-family: 'Times New Roman', serif;">Signé par</div>
+                            <div style="font-size: 15px; color: #111827; margin-bottom: 8px; font-family: 'Times New Roman', serif;">${sig.operatorName ? sig.operatorName : '—'}</div>
+                            ${sigDate ? `<div style="font-size: 12px; color: #6b7280; margin-bottom: 10px;">${sigDate}</div>` : ''}
+                            <img src="${sig.dataUrl}" alt="Signature" style="max-width: 260px; max-height: 100px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; display: block; margin-left: auto;" />
+                        </div>
+                    </div>`;
+                }
+
                 etapesDetailContent.innerHTML = etapesHTML;
                 console.log('[RAPPORT] Détail des étapes généré avec succès');
 
