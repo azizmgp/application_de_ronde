@@ -2525,8 +2525,11 @@
                             ? "margin: 0 0 15px 0; font-size: 18px; font-weight: bold; color: #000; text-transform: uppercase; border-bottom: 2px solid #000; padding-bottom: 8px; font-family: 'Times New Roman', serif; page-break-after: avoid; break-after: avoid; page-break-inside: avoid; break-inside: avoid;"
                             : "margin: 0 0 15px 0; font-size: 18px; font-weight: bold; color: #999; text-transform: uppercase; border-bottom: 2px solid #ccc; padding-bottom: 8px; font-family: 'Times New Roman', serif; page-break-after: avoid; break-after: avoid; page-break-inside: avoid; break-inside: avoid; opacity: 0.7;";
                         
-                        // Générer le HTML pour cette étape (bloc titre insécable ; chaque section commence sur une nouvelle page sauf la première)
-                        const isFirstEtape = (etapesHTML === ''); // premier bloc étape n'a pas de saut de page avant
+                        // Saut de page explicite avant chaque section (sauf la première) pour éviter doublons de titres
+                        const isFirstEtape = (etapesHTML === '');
+                        if (!isFirstEtape) {
+                            etapesHTML += `<div class="page-break-before" style="page-break-before: always; break-before: page; height: 0; margin: 0; padding: 0; overflow: hidden; border: none;"></div>`;
+                        }
                         etapesHTML += `
                     <div class="etape-block ${isFirstEtape ? 'etape-block-first' : ''}" style="margin-bottom: 25px;">
                         <div class="titre-etape-wrapper" style="page-break-inside: avoid; break-inside: avoid; page-break-after: avoid; break-after: avoid;">
@@ -3814,9 +3817,21 @@
                                 /* Répétition d'entête de tableau sur chaque page (compat HTML2PDF) */
                                 /* Marges de page (évite coupure en haut/bas) */
                                 @page { margin: 15mm !important; }
-                                /* Chaque section étape (ex: EAU SERVICE, SILOS) commence sur une nouvelle page : titre toujours visible, jamais coupé ni dupliqué */
-                                .rapport-content .etape-block { page-break-before: always !important; break-before: page !important; }
-                                .rapport-content .etape-block.etape-block-first { page-break-before: auto !important; break-before: auto !important; }
+                                /* Chaque section étape commence sur une nouvelle page ; espace en haut pour ne jamais couper le titre */
+                                .rapport-content .etape-block {
+                                    page-break-before: always !important;
+                                    break-before: page !important;
+                                    padding-top: 12px !important;
+                                }
+                                .rapport-content .etape-block.etape-block-first {
+                                    page-break-before: auto !important;
+                                    break-before: auto !important;
+                                    padding-top: 0 !important;
+                                }
+                                .rapport-content .titre-etape-wrapper,
+                                .rapport-content .titre-verif-wrapper {
+                                    padding-top: 8px !important;
+                                }
                                 /* Répétition en-tête tableau sur chaque page */
                                 .rapport-content table thead { display: table-header-group; }
                                 .rapport-content table tfoot { display: table-footer-group; }
@@ -3914,17 +3929,17 @@
                              `;
                                     document.head.appendChild(styleElement);
 
-                                    // Forcer l'impression de l'arrière-plan et meilleure fidélité
+                                    // Marges plus grandes pour éviter toute coupure en bord de page
                                     const pdfBlob = await html2pdf().set({
-                                        margin: 10,
+                                        margin: [15, 15, 15, 15],
                                         filename: filename,
                                         image: { type: 'png', quality: 1.0 },
                                         html2canvas: {
-                                            scale: 2.2,
+                                            scale: 3,
                                             useCORS: true,
                                             allowTaint: true,
                                             backgroundColor: '#ffffff',
-                                            dpi: 192,
+                                            dpi: 300,
                                             letterRendering: true,
                                             logging: false
                                         },
@@ -3935,10 +3950,10 @@
                                             compress: true
                                         },
                                         pagebreak: {
-                                            mode: ['avoid-all', 'css', 'legacy'],
-                                            before: '.page-break-before',
+                                            mode: ['css', 'legacy'],
+                                            before: '.page-break-before, .etape-block:not(.etape-block-first)',
                                             after: '.page-break-after',
-                                            avoid: ['h2', 'h3', 'h4', '.titre-etape-wrapper', '.titre-verif-wrapper']
+                                            avoid: ['h2', 'h3', 'h4', '.titre-etape-wrapper', '.titre-verif-wrapper', '.etape-block', '.verification-block']
                                         }
                                     }).from(rapport).outputPdf('blob');
 
@@ -4100,7 +4115,27 @@
                         alert('⚠️ Vous devez d\'abord valider le rapport avant de pouvoir l\'exporter en PDF.');
                         return;
                     }
-                    
+
+                    // Télécharger le même PDF que celui envoyé par mail (déjà en base) pour éviter pages blanches
+                    if (window.electron && window.electron.invoke) {
+                        try {
+                            const pdfResult = await window.electron.invoke('get-rapport-pdf', { rondeId });
+                            if (pdfResult && pdfResult.buffer && pdfResult.filename) {
+                                const buf = pdfResult.buffer;
+                                const blob = new Blob([buf instanceof ArrayBuffer ? buf : new Uint8Array(buf)], { type: 'application/pdf' });
+                                const url = URL.createObjectURL(blob);
+                                const link = document.createElement('a');
+                                link.href = url;
+                                link.download = pdfResult.filename || `rapport_${rondeId}_${new Date().toISOString().slice(0,10)}.pdf`;
+                                link.click();
+                                URL.revokeObjectURL(url);
+                                return;
+                            }
+                        } catch (e) {
+                            console.warn('[EXPORT PDF] Pas de PDF en base, génération depuis la page:', e.message);
+                        }
+                    }
+
                     const rapport = document.querySelector('.rapport-content');
                     if (!rapport) return alert('Contenu du rapport introuvable !');
 
@@ -4277,17 +4312,17 @@
                         updateProgress(2, 40, 'completed');
                         updateProgress(3, 50, 'active');
 
-                        // Forcer l'impression de l'arrière-plan et meilleure fidélité
+                        // Mêmes réglages que validation : marges 15mm, sauts de page cohérents
                         const pdfBlob = await html2pdf().set({
-                            margin: 10,
+                            margin: [15, 15, 15, 15],
                             filename: filename,
                             image: { type: 'png', quality: 1.0 },
                             html2canvas: {
-                                scale: 2.2,
+                                scale: 3,
                                 useCORS: true,
                                 allowTaint: true,
                                 backgroundColor: '#ffffff',
-                                dpi: 192,
+                                dpi: 300,
                                 letterRendering: true,
                                 logging: false
                             },
@@ -4298,10 +4333,10 @@
                                 compress: true
                             },
                             pagebreak: {
-                                mode: ['avoid-all', 'css', 'legacy'],
-                                before: '.page-break-before',
+                                mode: ['css', 'legacy'],
+                                before: '.page-break-before, .etape-block:not(.etape-block-first)',
                                 after: '.page-break-after',
-                                avoid: ['h2', 'h3', 'h4', '.titre-etape-wrapper', '.titre-verif-wrapper']
+                                avoid: ['h2', 'h3', 'h4', '.titre-etape-wrapper', '.titre-verif-wrapper', '.etape-block', '.verification-block']
                             }
                         }).from(rapport).outputPdf('blob');
 
