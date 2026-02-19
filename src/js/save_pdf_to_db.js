@@ -336,8 +336,11 @@ async function generateStepsDetails(doc, rapportData) {
     for (let i = 0; i < etapes.length; i++) {
         const etape = etapes[i];
         
-        // Vérifier si on a besoin d'une nouvelle page
-        if (doc.y > doc.page.height - 200) {
+        // Chaque section (étape) commence sur une nouvelle page, sauf la première : titre toujours visible, jamais coupé
+        if (i > 0) {
+            doc.addPage();
+            doc.y = 50;
+        } else if (doc.y > doc.page.height - 200) {
             doc.addPage();
             doc.y = 50;
         }
@@ -429,6 +432,16 @@ async function generateStepDetail(doc, etape, numero, etapeVerifications) {
  * Génère le détail d'une vérification
  */
 function generateVerificationDetail(doc, verif, numero) {
+    // Éviter titre seul en haut et tableau à la page suivante : si pas assez de place pour titre + au moins le début du tableau, commencer sur une nouvelle page
+    const rowHeight = 15;
+    const titleAndHeaderHeight = 80;
+    const minTableRows = 3;
+    const spaceNeeded = titleAndHeaderHeight + (minTableRows + 1) * rowHeight + 20;
+    if (doc.y > doc.page.height - spaceNeeded) {
+        doc.addPage();
+        doc.y = 50;
+    }
+    
     const startY = doc.y;
     
     // Titre de vérification
@@ -500,9 +513,29 @@ function generateAnswersTable(doc, reponses) {
     
     currentY += rowHeight;
     
-    // Lignes des données
+    const pageBottom = doc.page.height - 50;
+    
+    function drawTableHeader(y) {
+        doc.fontSize(9).font('Helvetica-Bold').fillColor('black');
+        doc.rect(leftCol, y, colWidthType, rowHeight).stroke('#000000');
+        doc.rect(leftCol + colWidthType, y, colWidthTitre, rowHeight).stroke('#000000');
+        doc.rect(leftCol + colWidthType + colWidthTitre, y, colWidthStatut, rowHeight).stroke('#000000');
+        doc.rect(leftCol + colWidthType + colWidthTitre + colWidthStatut, y, colWidthValeur, rowHeight).stroke('#000000');
+        doc.text('Type', leftCol + 5, y + 4);
+        doc.text('Titre', leftCol + colWidthType + 5, y + 4);
+        doc.text('Statut', leftCol + colWidthType + colWidthTitre + 5, y + 4);
+        doc.text('Valeur', leftCol + colWidthType + colWidthTitre + colWidthStatut + 5, y + 4);
+    }
+    
+    // Lignes des données (avec saut de page si le tableau est très long)
     doc.font('Helvetica');
     reponses.forEach((reponse, index) => {
+        if (currentY + rowHeight > pageBottom) {
+            doc.addPage();
+            currentY = 50;
+            drawTableHeader(currentY);
+            currentY += rowHeight;
+        }
         // Alternance de couleur de fond très subtile
         if (index % 2 === 1) {
             doc.rect(leftCol, currentY, colWidthType + colWidthTitre + colWidthStatut + colWidthValeur, rowHeight)

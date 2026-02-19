@@ -2325,8 +2325,8 @@ function afficherRondes(rondes) {
                 <td class="ronde-date-cell">${dateAffichee}</td>
                 <td>
                     <div class="progress-container">
-                        <div class="progress-bar">
-                            <div class="progress-fill" style="width: ${progression}%"></div>
+                        <div class="progress-bar" data-complete="${progression === 100 ? 'true' : 'false'}">
+                            <div class="progress-fill" style="width: ${Number(progression) || 0}%"></div>
                         </div>
                         <span class="progress-text">${progression}%</span>
                     </div>

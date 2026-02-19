@@ -3272,10 +3272,12 @@ function genererContenuVerificationDynamique() {
                         <i class="fas fa-edit"></i>
                     </button>
                     <div class="obs-field-container" id="obs-field-${question.numero}" style="display: none;">
+                        <label class="obs-field-label">Observation optionnelle pour cette question</label>
                         <textarea class="question-observation-input" 
                                   data-obs-for="${question.numero}" 
-                                  placeholder="Observation pour cette question..."
-                                  rows="2"></textarea>
+                                  placeholder="Saisissez une observation complémentaire..."
+                                  rows="2"
+                                  autocomplete="off"></textarea>
                     </div>
                 </div>
             `;
@@ -4687,6 +4689,14 @@ function initializeDynamicFormEvents() {
 function initQuestionObservationEvents() {
     console.log('[OBS QUESTION] Initialisation des événements d\'observation par question...');
     
+    // S'assurer que tous les champs d'observation sont éditables (jamais désactivés)
+    document.querySelectorAll('.question-observation-input').forEach(textarea => {
+        textarea.removeAttribute('disabled');
+        textarea.removeAttribute('readonly');
+        textarea.disabled = false;
+        textarea.readOnly = false;
+    });
+    
     // Gestion du toggle des champs d'observation
     document.querySelectorAll('.obs-toggle-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -4700,12 +4710,15 @@ function initQuestionObservationEvents() {
                 const isHidden = fieldContainer.style.display === 'none';
                 fieldContainer.style.display = isHidden ? 'block' : 'none';
                 
-                // Changer l'apparence du bouton si une observation existe
-                if (isHidden) {
-                    const textarea = fieldContainer.querySelector('textarea');
-                    if (textarea) {
-                        textarea.focus();
-                    }
+                const textarea = fieldContainer.querySelector('.question-observation-input');
+                if (textarea) {
+                    textarea.removeAttribute('disabled');
+                    textarea.removeAttribute('readonly');
+                    textarea.disabled = false;
+                    textarea.readOnly = false;
+                }
+                if (isHidden && textarea) {
+                    textarea.focus();
                 }
                 
                 console.log(`[OBS QUESTION] Toggle observation question ${questionNumero}: ${isHidden ? 'ouvert' : 'fermé'}`);
@@ -4751,13 +4764,16 @@ function initQuestionObservationEvents() {
             
             if (textarea && observation) {
                 textarea.value = observation;
+                textarea.removeAttribute('disabled');
+                textarea.removeAttribute('readonly');
+                textarea.disabled = false;
+                textarea.readOnly = false;
                 
                 if (toggleBtn) {
                     toggleBtn.classList.add('has-observation');
                     toggleBtn.title = 'Observation ajoutée';
                 }
                 
-                // Ouvrir le champ si une observation existe
                 if (fieldContainer) {
                     fieldContainer.style.display = 'block';
                 }

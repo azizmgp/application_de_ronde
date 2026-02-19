@@ -647,12 +647,13 @@
 
 /* Barre de navigation avec titre centré */
 .nav-bar {
-    background: var(--primary-color);
-    padding: 0.75rem 1.5rem;
+    background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+    padding: 0.85rem 1.5rem;
+    padding-right: 130px; /* réserve la place pour le badge "En ligne" (fixed) */
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: var(--box-shadow);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     position: sticky;
     top: 0;
     z-index: 1000;
@@ -660,7 +661,7 @@
 
 .nav-title {
     color: white;
-    font-size: 1.2rem;
+    font-size: 1.25rem;
     font-weight: 600;
     margin: 0;
     display: flex;
@@ -669,7 +670,8 @@
 }
 
 .nav-title i {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
+    opacity: 0.95;
 }
 
 .nav-actions {

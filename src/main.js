@@ -356,6 +356,31 @@ ipcMain.handle('login-user', async (event, email, password) => {
 
         let res;
         let isOfflineFallback = false;
+        const storeLogin = new Store();
+        const savedAppMode = storeLogin.get('app_mode', 'online');
+
+        // Si le mode offline est déjà choisi (ex. relance sans WiFi), tenter d'abord le login offline pour éviter un timeout PostgreSQL
+        if (savedAppMode === 'offline') {
+            try {
+                const { getOfflineDB } = require('./db/offline-db-service');
+                const offlineDB = getOfflineDB();
+                if (!offlineDB.isInitialized) await offlineDB.initialize();
+                const offlineUser = offlineDB.queryOne('SELECT * FROM users_offline WHERE LOWER(email) = ?', [emailClean]);
+                if (offlineUser) {
+                    const match = await bcrypt.compare(password, offlineUser.password_hash);
+                    if (match) {
+                        console.log('[LOGIN] ✅ Succès Offline (mode déjà offline) pour ' + emailClean);
+                        return {
+                            success: true,
+                            isOffline: true,
+                            user: { id: offlineUser.id, email: offlineUser.email, nom: offlineUser.nom, prenom: offlineUser.prenom, role: offlineUser.role }
+                        };
+                    }
+                }
+            } catch (offErr) {
+                console.warn('[LOGIN] Login offline direct échoué, tentative online:', offErr.message);
+            }
+        }
 
         // Tentative de connexion à la base de données Online
         try {
@@ -377,7 +402,7 @@ ipcMain.handle('login-user', async (event, email, password) => {
                 const offlineDB = getOfflineDB();
                 if (!offlineDB.isInitialized) await offlineDB.initialize();
 
-                const offlineUser = offlineDB.queryOne('SELECT * FROM users_offline WHERE LOWER(email) = $1', [emailClean]);
+                const offlineUser = offlineDB.queryOne('SELECT * FROM users_offline WHERE LOWER(email) = ?', [emailClean]);
 
                 if (offlineUser) {
                     const match = await bcrypt.compare(password, offlineUser.password_hash);
@@ -492,7 +517,7 @@ ipcMain.handle('login-offline', async (event, email, password) => {
         let offlineDB = getOfflineDB();
         if (!offlineDB.isInitialized) await offlineDB.initialize();
 
-        const offlineUser = offlineDB.queryOne('SELECT * FROM users_offline WHERE LOWER(email) = $1', [emailClean]);
+        const offlineUser = offlineDB.queryOne('SELECT * FROM users_offline WHERE LOWER(email) = ?', [emailClean]);
 
         if (!offlineUser) {
             return { success: false, error: 'Aucun compte trouvé en local pour cet e-mail. Veuillez vous connecter au moins une fois en ligne.' };
@@ -1070,62 +1095,101 @@ ipcMain.handle('get-parsed-ronde-config', async (event, typeId) => {
             throw new Error("L'ID du type de ronde est manquant.");
         }
 
-        // Récupérer le buffer du fichier Excel via l'API existante
-        const configResult = await new Promise((resolve, reject) => {
-            const handler = async () => {
-                try {
-                    const result = await db.query(
-                        'SELECT excel_file, minio_excel_key FROM ronde_types WHERE id = $1',
-                        [typeId]
-                    );
+        const store = new Store();
+        const appMode = store.get('app_mode', 'online');
+        let fileBuffer = null;
 
-                    if (result.rows.length === 0) {
-                        throw new Error(`Type de ronde ${typeId} non trouvé`);
-                    }
-
-                    const { excel_file, minio_excel_key } = result.rows[0];
-                    let fileBuffer = null;
-
-                    // Essayer d'abord le fichier en base (bytea)
-                    if (excel_file) {
-                        fileBuffer = excel_file;
-                        console.log('[PARSED CONFIG] Fichier récupéré depuis la base de données');
-                    }
-                    // Sinon, essayer depuis MinIO
-                    else if (minio_excel_key) {
-                        try {
-                            fileBuffer = await minio.getFileBuffer(minio_excel_key, 'ronde-configs');
-                            console.log('[PARSED CONFIG] Fichier récupéré depuis MinIO (ronde-configs)');
-                        } catch (minioError) {
-                            console.warn('[PARSED CONFIG] Erreur MinIO, tentative depuis le disque:', minioError);
-
-                            // Fallback : essayer de lire depuis le disque
-                            const excelPath = path.join(__dirname, '..', 'data', 'type_de_ronde', `${minio_excel_key}`);
-                            if (fs.existsSync(excelPath)) {
-                                fileBuffer = fs.readFileSync(excelPath);
-                                console.log('[PARSED CONFIG] Fichier récupéré depuis le disque');
-                            }
+        // ----- MODE OFFLINE : charger depuis SQLite (ronde_types_offline) -----
+        if (appMode === 'offline') {
+            const { getOfflineDB } = require('./db/offline-db-service');
+            const offlineDB = getOfflineDB();
+            if (!offlineDB.isInitialized) await offlineDB.initialize();
+            const typeIdInt = parseInt(String(typeId), 10);
+            if (Number.isNaN(typeIdInt)) throw new Error("ID de type de ronde invalide.");
+            const row = offlineDB.queryOne('SELECT excel_file, excel_path FROM ronde_types_offline WHERE id = ?', [typeIdInt]);
+            if (!row) throw new Error(`Type de ronde ${typeId} non trouvé en mode offline`);
+            const hasExcelBlob = row.excel_file && (Buffer.isBuffer(row.excel_file) ? row.excel_file.length : (row.excel_file.length || 0)) > 0;
+            if (hasExcelBlob) {
+                fileBuffer = Buffer.isBuffer(row.excel_file) ? row.excel_file : Buffer.from(row.excel_file);
+            } else if (row.excel_path) {
+                if (fs.existsSync(row.excel_path)) {
+                    fileBuffer = fs.readFileSync(row.excel_path);
+                } else {
+                    // Fallback : excel_path peut être une clé MinIO (ex. "fichier.xlsx") — chercher dans data/type_de_ronde/
+                    const baseName = path.basename(row.excel_path);
+                    const userDataDir = typeof app !== 'undefined' && app.getPath ? app.getPath('userData') : process.cwd();
+                    const localPaths = [
+                        path.join(process.cwd(), 'data', 'type_de_ronde', baseName),
+                        path.join(process.cwd(), 'data', 'type_de_ronde', row.excel_path),
+                        path.join(__dirname, '..', 'data', 'type_de_ronde', baseName),
+                        path.join(__dirname, '..', 'data', 'type_de_ronde', row.excel_path),
+                        path.join(userDataDir, 'data', 'type_de_ronde', baseName),
+                        path.join(userDataDir, 'data', 'type_de_ronde', row.excel_path)
+                    ];
+                    for (const p of localPaths) {
+                        if (fs.existsSync(p)) {
+                            fileBuffer = fs.readFileSync(p);
+                            break;
                         }
                     }
-
-                    if (!fileBuffer) {
-                        throw new Error('Aucun fichier Excel trouvé pour ce type de ronde');
-                    }
-
-                    resolve({ success: true, fileBuffer });
-                } catch (error) {
-                    reject(error);
                 }
-            };
-            handler();
-        });
+            }
+            if (!fileBuffer) {
+                const typeName = offlineDB.queryOne('SELECT nom FROM ronde_types_offline WHERE id = ?', [typeIdInt]);
+                const nom = typeName ? typeName.nom : typeId;
+                throw new Error(
+                    `Aucun fichier Excel pour le type "${nom}" (ID ${typeId}) en mode offline. ` +
+                    'Connectez-vous en ligne, lancez le préchargement des types depuis l\'accueil, puis réessayez en offline.'
+                );
+            }
+            console.log('[PARSED CONFIG] Fichier récupéré depuis la base SQLite offline');
+        } else {
+            // ----- MODE ONLINE : charger depuis PostgreSQL / MinIO -----
+            const configResult = await new Promise((resolve, reject) => {
+                const handler = async () => {
+                    try {
+                        const result = await db.query(
+                            'SELECT excel_file, minio_excel_key FROM ronde_types WHERE id = $1',
+                            [typeId]
+                        );
 
-        if (!configResult.success) {
-            throw new Error(configResult.error);
+                        if (result.rows.length === 0) {
+                            throw new Error(`Type de ronde ${typeId} non trouvé`);
+                        }
+
+                        const { excel_file, minio_excel_key } = result.rows[0];
+                        let buf = null;
+
+                        if (excel_file) {
+                            buf = excel_file;
+                            console.log('[PARSED CONFIG] Fichier récupéré depuis la base de données');
+                        } else if (minio_excel_key) {
+                            try {
+                                buf = await minio.getFileBuffer(minio_excel_key, 'ronde-configs');
+                                console.log('[PARSED CONFIG] Fichier récupéré depuis MinIO (ronde-configs)');
+                            } catch (minioError) {
+                                console.warn('[PARSED CONFIG] Erreur MinIO, tentative depuis le disque:', minioError);
+                                const excelPath = path.join(__dirname, '..', 'data', 'type_de_ronde', `${minio_excel_key}`);
+                                if (fs.existsSync(excelPath)) {
+                                    buf = fs.readFileSync(excelPath);
+                                    console.log('[PARSED CONFIG] Fichier récupéré depuis le disque');
+                                }
+                            }
+                        }
+
+                        if (!buf) throw new Error('Aucun fichier Excel trouvé pour ce type de ronde');
+                        resolve({ success: true, fileBuffer: buf });
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                handler();
+            });
+            if (!configResult.success) throw new Error(configResult.error);
+            fileBuffer = configResult.fileBuffer;
         }
 
         // Parser le fichier Excel côté main process
-        const fileBuffer = configResult.fileBuffer;
         const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
 
         // Fonction utilitaire pour trouver une feuille (insensible à la casse)
@@ -9237,3 +9301,4 @@ ipcMain.handle('retry-sync-rondes', async (event, { rondeIds }) => {
         return { success: false, error: error.message };
     }
 });
+// EOF main process

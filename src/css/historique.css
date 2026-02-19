@@ -38,12 +38,23 @@ body .rondes-table,
 body .rapports-table {
     width: 100% !important;
     border-collapse: collapse !important;
-    font-size: 0.85rem !important;
+    font-size: 0.9rem !important;
     background: white !important;
-    border-radius: 8px !important;
+    border-radius: 10px !important;
     overflow: hidden !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
-    margin-top: 1rem !important;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+    margin-top: 1.25rem !important;
+}
+
+/* Zone liste : espacement quand le tableau est affiché */
+.page-historique .rondes-list {
+    margin-top: 0.5rem;
+}
+
+/* Quand la liste contient un tableau, prendre toute la largeur */
+.page-historique .rondes-list table.rondes-table {
+    display: table;
+    width: 100%;
 }
 
 /* En-tête vert comme sur la page rapports */
@@ -68,6 +79,31 @@ body .rondes-table th i,
 body .rapports-table th i {
     font-weight: 300 !important;
     margin-right: 8px !important;
+}
+
+/* Colonnes triables : curseur et icônes visibles */
+body .rondes-table th.sortable,
+body .rapports-table th.sortable {
+    cursor: pointer !important;
+    user-select: none;
+}
+
+body .rondes-table th.sortable:hover,
+body .rapports-table th.sortable:hover {
+    background: #a5e9a7 !important;
+}
+
+body .rondes-table .sort-icon,
+body .rapports-table .sort-icon {
+    margin-left: 6px;
+    display: inline-block;
+    font-size: 0.9em;
+    opacity: 0.9;
+}
+
+body .rondes-table .sort-icon.sort-active,
+body .rapports-table .sort-icon.sort-active {
+    opacity: 1;
 }
 
 body .rondes-table tbody tr,
@@ -100,23 +136,52 @@ body .sync-table th.center-align {
     text-align: center !important;
 }
 
+/* Barre nav : même hauteur que les autres pages + place pour le badge "En ligne" */
+.page-historique .nav-bar {
+    padding: 10px 20px;
+    padding-right: 130px;
+    min-height: 44px;
+    background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.page-historique .nav-bar .nav-title,
+.page-historique .nav-bar .nav-title i,
+.page-historique .nav-bar .nav-btn,
+.page-historique .nav-bar .nav-btn i {
+    color: #ffffff !important;
+}
+
+.page-historique .nav-bar .nav-title {
+    font-size: 1.05rem;
+}
+
+.page-historique .nav-bar .nav-btn {
+    padding: 6px 14px;
+    font-size: 0.9rem;
+}
+
 /* Styles pour les contrôles compacts (Header blanc) */
 .compact-controls {
     background: white;
     border: 1px solid #e9ecef;
-    border-radius: 12px;
-    padding: 1rem;
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
     margin-bottom: 1.5rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
 }
 
 .controls-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1rem;
+    margin-bottom: 1.25rem;
     gap: 1rem;
     flex-wrap: wrap;
+}
+
+.controls-row:last-of-type {
+    margin-bottom: 0;
 }
 
 .stats-mini {
@@ -128,11 +193,21 @@ body .sync-table th.center-align {
 .stat-mini {
     display: flex;
     align-items: center;
-    gap: 0.8rem;
+    gap: 1rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 10px;
+    background: #f8f9fa;
+    min-width: 100px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-mini:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .stat-mini i {
-    font-size: 1.5rem;
+    font-size: 1.6rem;
 }
 
 /* Couleurs Stats */
@@ -141,7 +216,13 @@ body .sync-table th.center-align {
 }
 
 .stat-mini.primary .stat-number {
-    color: #4CAF50;
+    color: #2e7d32;
+    font-weight: 800;
+}
+
+.stat-mini.primary {
+    background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+    border: 1px solid rgba(76, 175, 80, 0.2);
 }
 
 .stat-mini.success i {
@@ -149,15 +230,27 @@ body .sync-table th.center-align {
 }
 
 .stat-mini.success .stat-number {
-    color: #28a745;
+    color: #1e7e34;
+    font-weight: 800;
+}
+
+.stat-mini.success {
+    background: linear-gradient(135deg, #e8f5e9 0%, #a5d6a7 100%);
+    border: 1px solid rgba(40, 167, 69, 0.2);
 }
 
 .stat-mini.warning i {
-    color: #ff9800;
+    color: #f57c00;
 }
 
 .stat-mini.warning .stat-number {
-    color: #ff9800;
+    color: #e65100;
+    font-weight: 800;
+}
+
+.stat-mini.warning {
+    background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+    border: 1px solid rgba(255, 152, 0, 0.25);
 }
 
 .stat-mini.danger i {
@@ -165,7 +258,7 @@ body .sync-table th.center-align {
 }
 
 .stat-mini.danger .stat-number {
-    color: #dc3545;
+    color: #c82333;
 }
 
 .stat-content {
@@ -174,17 +267,19 @@ body .sync-table th.center-align {
 }
 
 .stat-number {
-    font-size: 1.5rem;
+    font-size: 1.6rem;
     font-weight: 700;
     color: #2c3e50;
     line-height: 1;
 }
 
 .stat-label {
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     color: #6c757d;
-    margin-top: 0.2rem;
+    margin-top: 0.25rem;
     text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
 }
 
 /* Filtres miniatures */
@@ -219,26 +314,50 @@ body .sync-table th.center-align {
 .search-bar {
     display: flex;
     align-items: center;
-    gap: 0.8rem;
-    padding: 0.6rem 1rem;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
     background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    transition: all 0.2s ease;
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    width: 100%;
+    max-width: 100%;
 }
 
 .search-bar:focus-within {
     border-color: #4CAF50;
-    box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.1);
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.12);
+    background: #fff;
+}
+
+.search-bar .fa-search {
+    color: #6c757d;
+    font-size: 1rem;
 }
 
 .search-bar input,
 .search-bar select {
+    flex: 1;
     border: none;
     outline: none;
     background: transparent;
-    font-size: 0.9rem;
-    color: #495057;
+    font-size: 0.95rem;
+    color: #212529;
+    min-width: 0;
+}
+
+.search-bar input::placeholder {
+    color: #adb5bd;
+}
+
+.search-bar #clearSearch {
+    padding: 0.35rem;
+    border-radius: 6px;
+    transition: background 0.2s ease;
+}
+
+.search-bar #clearSearch:hover {
+    background: #e9ecef;
 }
 
 /* Boutons d'action */
@@ -311,6 +430,48 @@ body .sync-table th.center-align {
 .status-badge.info {
     background: #d1ecf1;
     color: #0c5460;
+}
+
+/* Empty State (aucune ronde) */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: white;
+    border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    border: 1px solid #e9ecef;
+    margin-top: 1rem;
+}
+
+.empty-state i {
+    font-size: 3.5rem;
+    color: #adb5bd;
+    margin-bottom: 1.25rem;
+}
+
+.empty-state p {
+    color: #495057;
+    font-size: 1.15rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+}
+
+.empty-state .action-btn {
+    background: #4CAF50;
+    color: white;
+    padding: 0.6rem 1.25rem;
+    border-radius: 8px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.empty-state .action-btn:hover {
+    background: #43a047;
+    transform: translateY(-1px);
 }
 
 /* Live Sync Section Adaptée au style Rapports */

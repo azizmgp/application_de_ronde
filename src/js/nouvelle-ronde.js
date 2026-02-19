@@ -41,7 +41,10 @@ function updateStartButtonState() {
 // Supprimer synchroniserCompteurAvecBase et genererIdLisibleRondeUnique
 
 // Nouvelle fonction pour créer une ronde :
-async function creerNouvelleRonde(typeId, typeRonde) {
+async function creerNouvelleRonde(typeId, typeRonde, excelData) {
+    if (!excelData || !excelData.etapes) {
+        throw new Error('Données Excel requises pour démarrer la ronde. Utilisez « Démarrer la ronde » depuis la liste des types.');
+    }
     // Vérifier que l'API Electron est disponible
     if (!window.electron || !window.electron.invoke) {
         console.error('[DEBUG] window.electronAPI.generateNextRondeId non disponible');
@@ -145,7 +148,7 @@ async function creerNouvelleRonde(typeId, typeRonde) {
         rondeId: idLisible, // ✅ STANDARDISATION : Utiliser l'ID lisible
                 typeRonde: typeRonde,
                 site: siteName,
-                excelData: result.excelData // Données déjà parsées côté main
+                excelData: excelData // Données déjà parsées côté main (passées par loadExcelFromDBAndStartRonde)
             });
 
             if (!success) {
@@ -155,8 +158,8 @@ async function creerNouvelleRonde(typeId, typeRonde) {
             // Sauvegarde immédiate des étapes pour le rapport (clé rondeActuelleEtapes)
             // Mapping ultra-tolérant pour compatibilité rapport : chaque étape doit avoir numero (Number) et titre (String)
             let etapesCompat = [];
-            if (result.excelData && Array.isArray(result.excelData.etapes)) {
-                etapesCompat = result.excelData.etapes.map((etape, idx) => {
+            if (excelData && Array.isArray(excelData.etapes)) {
+                etapesCompat = excelData.etapes.map((etape, idx) => {
                     let numero = Number(etape.numero || etape.Numéro || etape['Numéro'] || etape['numero'] || etape['NUMERO'] || idx + 1);
                     let titre = etape.titre || etape.Titre || etape['Titre'] || etape['titre'] || etape['TITRE'] || `Étape ${numero}`;
                     return { numero, titre };
@@ -209,7 +212,7 @@ async function loadExcelFromDBAndStartRonde(typeId, typeRonde) {
             verifications: Object.keys(result.excelData.verifications).length
         });
         
-        await creerNouvelleRonde(typeId, typeRonde);
+        await creerNouvelleRonde(typeId, typeRonde, result.excelData);
 
         } catch (error) {
             console.error('[DB] Erreur lors du chargement:', error);
@@ -363,22 +366,35 @@ async function initializePage() {
         });
     }
     
-    // Correction directe de tous les inputs bloqués
+    // Correction directe des champs de saisie uniquement (jamais les boutons, pour ne pas casser l'état du bouton Démarrer)
     let fixInputsInterval = null;
-    
+
+    function ensureSiteInputEditable() {
+        const el = document.getElementById('site-input');
+        if (!el) return;
+        el.removeAttribute('disabled');
+        el.readOnly = false;
+        el.style.pointerEvents = 'auto';
+        el.style.userSelect = 'text';
+        el.setAttribute('tabindex', '0');
+    }
+
     function fixAllInputs() {
-        const inputs = document.querySelectorAll('input, textarea, select, button');
-        inputs.forEach(input => {
-            input.disabled = false;
+        // 1) Toujours réparer en priorité le champ Nom du site (souvent signalé comme bloqué)
+        ensureSiteInputEditable();
+        // 2) Réparer uniquement input / textarea / select (pas les boutons)
+        document.querySelectorAll('input:not([type="button"]):not([type="submit"]), textarea, select').forEach(input => {
+            if (input.id === 'site-input') return; // déjà fait
+            input.removeAttribute('disabled');
             input.readOnly = false;
             input.style.pointerEvents = 'auto';
-            input.style.userSelect = 'text';
-            input.tabIndex = 0;
+            if (input.tagName !== 'SELECT') input.style.userSelect = 'text';
+            input.setAttribute('tabindex', input.getAttribute('tabindex') || '0');
         });
     }
-    
-    // Correction périodique des inputs (toutes les 3 secondes pour éviter les conflits)
-    fixInputsInterval = setInterval(fixAllInputs, 3000);
+
+    // Correction périodique des champs (toutes les 2 s pour réagir plus vite si blocage)
+    fixInputsInterval = setInterval(fixAllInputs, 2000);
     
     // Nettoyer l'intervalle quand on quitte la page
     window.addEventListener('beforeunload', function() {

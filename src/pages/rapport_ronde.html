@@ -851,11 +851,56 @@
                 background: white;
             }
 
+            /* Marges de page : éviter que titres ou contenu soient coupés en haut/bas */
+            @page {
+                margin: 15mm;
+            }
+
+            /* Chaque section (étape) commence sur une nouvelle page : titre toujours en haut, jamais coupé ni dupliqué */
+            .rapport-content .etape-block {
+                page-break-before: always;
+                break-before: page;
+            }
+            .rapport-content .etape-block.etape-block-first {
+                page-break-before: auto;
+                break-before: auto;
+            }
+
             /* .rapport-content ruleset vide supprimé */
 
-            .page-break {
+            .page-break,
+            .page-break-before,
+            .debut-etapes-page-2 {
                 display: block !important;
                 page-break-before: always;
+                break-before: page;
+                height: 0 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: hidden;
+            }
+            /* Éviter les textes coupés entre les pages (lignes de tableau) */
+            .rapport-content table tr { page-break-inside: avoid; break-inside: avoid; }
+            .rapport-content table td,
+            .rapport-content table th { page-break-inside: avoid; break-inside: avoid; }
+            /* Titres jamais coupés en deux, jamais seuls en bas de page */
+            .rapport-content .titre-etape-wrapper,
+            .rapport-content .titre-verif-wrapper {
+                page-break-inside: avoid;
+                break-inside: avoid;
+                page-break-after: avoid;
+                break-after: avoid;
+            }
+            .rapport-content h2, .rapport-content h3, .rapport-content h4 {
+                page-break-inside: avoid;
+                break-inside: avoid;
+                page-break-after: avoid;
+                break-after: avoid;
+            }
+            .rapport-content table.rapport-verif-table.stick-to-title,
+            .rapport-content .titre-verif-wrapper + table {
+                page-break-before: avoid;
+                break-before: avoid;
             }
         }
 
@@ -1087,10 +1132,10 @@
                 break-inside: avoid !important;
             }
 
-            /* Éviter de couper les blocs d'étapes */
+            /* Blocs d'étapes : autoriser la coupure (tableau peut continuer sur la page suivante) */
             .etape-block {
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
+                page-break-inside: auto !important;
+                break-inside: auto !important;
             }
 
             /* Éviter de couper les photos */
@@ -1586,8 +1631,11 @@
                         </div>
                     </div>
 
+                    <!-- Saut de page : les étapes de vérification commencent toujours à la page 2 -->
+                    <div class="page-break-before debut-etapes-page-2" style="page-break-before: always; break-before: page; height: 0; margin: 0; padding: 0; overflow: hidden;"></div>
+
                     <!-- Section détail des étapes -->
-                    <div style="margin-top: 30px;">
+                    <div class="etapes-verification-section" style="margin-top: 30px;">
                         <div id="etapes-detail-content">
                             <!-- Le contenu des étapes sera généré par JavaScript -->
                         </div>
@@ -2477,13 +2525,16 @@
                             ? "margin: 0 0 15px 0; font-size: 18px; font-weight: bold; color: #000; text-transform: uppercase; border-bottom: 2px solid #000; padding-bottom: 8px; font-family: 'Times New Roman', serif; page-break-after: avoid; break-after: avoid; page-break-inside: avoid; break-inside: avoid;"
                             : "margin: 0 0 15px 0; font-size: 18px; font-weight: bold; color: #999; text-transform: uppercase; border-bottom: 2px solid #ccc; padding-bottom: 8px; font-family: 'Times New Roman', serif; page-break-after: avoid; break-after: avoid; page-break-inside: avoid; break-inside: avoid; opacity: 0.7;";
                         
-                        // Générer le HTML pour cette étape avec style Word professionnel
+                        // Générer le HTML pour cette étape (bloc titre insécable ; chaque section commence sur une nouvelle page sauf la première)
+                        const isFirstEtape = (etapesHTML === ''); // premier bloc étape n'a pas de saut de page avant
                         etapesHTML += `
-                    <div class="etape-block" style="margin-bottom: 25px; page-break-inside: avoid; break-inside: avoid;">
-                        <h3 style="${etapeStyle}">
-                            ${etape.titre}
-                            ${!etapeEffectuee ? '<span style="font-size: 12px; color: #f59e0b; background: #fef3c7; padding: 4px 8px; border-radius: 4px; font-weight: 600; margin-left: 10px; text-transform: uppercase;">Non effectuée</span>' : ''}
-                        </h3>
+                    <div class="etape-block ${isFirstEtape ? 'etape-block-first' : ''}" style="margin-bottom: 25px;">
+                        <div class="titre-etape-wrapper" style="page-break-inside: avoid; break-inside: avoid; page-break-after: avoid; break-after: avoid;">
+                            <h3 style="${etapeStyle}">
+                                ${etape.titre}
+                                ${!etapeEffectuee ? '<span style="font-size: 12px; color: #f59e0b; background: #fef3c7; padding: 4px 8px; border-radius: 4px; font-weight: 600; margin-left: 10px; text-transform: uppercase;">Non effectuée</span>' : ''}
+                            </h3>
+                        </div>
                 `;
 
                         if (verificationsEtape.length > 0) {
@@ -2535,15 +2586,17 @@
                                     });
                                 }
 
-                                // Titre de vérification avec style Word
+                                // Titre collé au début du tableau ; le tableau peut se couper : ce qui tient sur la page reste, le surplus continue à la page suivante (en-tête répété via thead)
                                 etapesHTML += `
-                            <div style="margin-bottom: 20px; page-break-inside: avoid;">
-                                <h4 style="margin: 0 0 8px 0; font-size: 18px; font-weight: bold; color: #000; font-family: 'Times New Roman', serif; text-transform: uppercase; page-break-inside: avoid; page-break-after: avoid;">
-                                    Vérification ${verif.numero || verifIndex + 1}
-                                </h4>
-                                <div style="font-size: 15px; color: ${statusColor}; margin-bottom: 12px; font-weight: 600;">
-                                    • ${statusText} • ${formattedDate}
-                        </div>
+                            <div class="verification-block" style="margin-bottom: 20px;">
+                                <div class="titre-verif-wrapper" style="page-break-inside: avoid; break-inside: avoid; page-break-after: avoid; break-after: avoid;">
+                                    <h4 style="margin: 0 0 8px 0; font-size: 18px; font-weight: bold; color: #000; font-family: 'Times New Roman', serif; text-transform: uppercase;">
+                                        Vérification ${verif.numero || verifIndex + 1}
+                                    </h4>
+                                    <div class="verif-status-line" style="font-size: 15px; color: ${statusColor}; margin-bottom: 12px; font-weight: 600;">
+                                        • ${statusText} • ${formattedDate}
+                                    </div>
+                                </div>
                 `;
 
                                 // Tableau des réponses avec style Word professionnel
@@ -2556,7 +2609,7 @@
                                     const seenQuestions = new Map();
 
                                     etapesHTML += `
-                                <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 15px; font-family: 'Times New Roman', serif; border: 2px solid #000;">
+                                <table class="rapport-verif-table stick-to-title" style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 15px; font-family: 'Times New Roman', serif; border: 2px solid #000; page-break-before: avoid; break-before: avoid;">
                                     <thead>
                                         <tr style="background: #f8f9fa; border-bottom: 2px solid #000;">
                                             <th style="border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold; width: 7%;">N°</th>
@@ -2779,9 +2832,9 @@
                                             console.error(`[RAPPORT ERROR] Erreur génération ligne ${index + 1}:`, error);
                                             console.error(`[RAPPORT ERROR] Données problématiques:`, { key, response });
 
-                                            // Ligne d'erreur visible dans le tableau
+                                            // Ligne d'erreur visible dans le tableau (page-break-inside: avoid évite la coupure)
                                             etapesHTML += `
-                                        <tr style="background: #fee2e2;">
+                                        <tr class="rapport-tr-no-break" style="background: #fee2e2; page-break-inside: avoid; break-inside: avoid;">
                                             <td style="border: 1px solid #000; padding: 8px; vertical-align: top; color: #dc2626;">Erreur</td>
                                             <td style="border: 1px solid #000; padding: 8px; vertical-align: top; color: #dc2626;">Erreur traitement ligne ${index + 1}</td>
                                             <td style="border: 1px solid #000; padding: 8px; vertical-align: top; color: #dc2626;">Voir console</td>
@@ -2889,7 +2942,7 @@
                                                 const observationCell = questionObs ? escapeHtml(questionObs) : '';
 
                                                 etapesHTML += `
-                                            <tr style="background: ${rowBackground}; ${leftBorder}">
+                                            <tr class="rapport-tr-no-break" style="background: ${rowBackground}; ${leftBorder} page-break-inside: avoid; break-inside: avoid;">
                                                 <td style=\"border: 1px solid #000; padding: 8px; vertical-align: top; font-weight:600; text-align:center;\">${escapeHtml(String(displayNumero))}</td>
                                                 <td style=\"border: 1px solid #000; padding: 8px; vertical-align: top; font-family: Calibri, sans-serif; ${isChild ? 'padding-left:24px;' : ''}\">${displayQuestionLabel}</td>
                                                 <td style=\"border: 1px solid #000; padding: 8px; vertical-align: top; font-family: Calibri, sans-serif; color:#000; font-weight:${isMesure ? 'bold' : 'normal'};\">${escapeHtml(valeur)}</td>
@@ -3001,7 +3054,7 @@
                                                 const observationCell = questionObs ? escapeHtml(questionObs) : '';
 
                                                 etapesHTML += `
-                                            <tr style="background: ${rowBackground}; ${leftBorder}">
+                                            <tr class="rapport-tr-no-break" style="background: ${rowBackground}; ${leftBorder} page-break-inside: avoid; break-inside: avoid;">
                                                 <td style=\"border: 1px solid #000; padding: 8px; vertical-align: top; font-weight:600; text-align:center;\">${escapeHtml(String(disp))}</td>
                                                     <td style=\"border: 1px solid #000; padding: 8px; vertical-align: top; font-family: Calibri, sans-serif; ${isChild ? 'padding-left:24px;' : ''}\">${escapeHtml(displayQuestionLabel)}</td>
                                                 <td style=\"border: 1px solid #000; padding: 8px; vertical-align: top; font-family: Calibri, sans-serif;\">${escapeHtml(resp.valeur)} </td>
@@ -3759,24 +3812,44 @@
                                     styleElement.id = 'pdf-validation-styles';
                                     styleElement.innerHTML = `
                                 /* Répétition d'entête de tableau sur chaque page (compat HTML2PDF) */
+                                /* Marges de page (évite coupure en haut/bas) */
+                                @page { margin: 15mm !important; }
+                                /* Chaque section étape (ex: EAU SERVICE, SILOS) commence sur une nouvelle page : titre toujours visible, jamais coupé ni dupliqué */
+                                .rapport-content .etape-block { page-break-before: always !important; break-before: page !important; }
+                                .rapport-content .etape-block.etape-block-first { page-break-before: auto !important; break-before: auto !important; }
+                                /* Répétition en-tête tableau sur chaque page */
                                 .rapport-content table thead { display: table-header-group; }
                                 .rapport-content table tfoot { display: table-footer-group; }
                                 .rapport-content table tbody { display: table-row-group; }
-                                .rapport-content table tr { page-break-inside: auto; }
-                                .rapport-content table td, .rapport-content table th { page-break-inside: auto; }
+                                /* Ne pas couper les lignes de tableau entre les pages */
+                                .rapport-content table tr,
+                                .rapport-content table tr.rapport-tr-no-break { page-break-inside: avoid !important; break-inside: avoid !important; }
+                                .rapport-content table td, .rapport-content table th { page-break-inside: avoid !important; break-inside: avoid !important; }
                                 .rapport-content { orphans: 2; widows: 2; }
-                            
-                                 /* Styles spécifiques pour l'export PDF - éviter les coupures */
-                                 .rapport-content h2, .rapport-content h3, .rapport-content h4 {
-                                     page-break-after: auto !important;
-                                     break-after: auto !important;
-                                     page-break-inside: auto !important;
-                                     break-inside: auto !important;
-                                     margin-top: 0 !important;
-                                     padding-top: 0 !important;
+                                /* Blocs titre : jamais coupés, jamais seuls en bas de page */
+                                .rapport-content .titre-etape-wrapper,
+                                .rapport-content .titre-verif-wrapper {
+                                    page-break-inside: avoid !important;
+                                    break-inside: avoid !important;
+                                    page-break-after: avoid !important;
+                                    break-after: avoid !important;
+                                }
+                                .rapport-content h2, .rapport-content h3, .rapport-content h4 {
+                                    page-break-after: avoid !important;
+                                    break-after: avoid !important;
+                                    page-break-inside: avoid !important;
+                                    break-inside: avoid !important;
+                                    margin-top: 0 !important;
+                                    padding-top: 0 !important;
+                                }
+                                 /* Tableau collé au titre : pas de coupure entre titre et tableau (évite page avec seul le titre) */
+                                 .rapport-content table.rapport-verif-table.stick-to-title,
+                                 .rapport-content .titre-verif-wrapper + table {
+                                     page-break-before: avoid !important;
+                                     break-before: avoid !important;
                                  }
                                  
-                                 /* Protection assouplie des tableaux (autorisée à se couper) */
+                                 /* Tableaux : on évite de couper les lignes (pas de texte coupé entre pages) */
                                  .rapport-content table {
                                      page-break-inside: auto !important;
                                      break-inside: auto !important;
@@ -3785,52 +3858,51 @@
                                      border-collapse: collapse !important;
                                  }
                                  
-                                 /* Protection des lignes de tableau (assouplie) */
+                                 /* Chaque ligne de tableau reste sur une seule page */
                                  .rapport-content tr {
-                                     page-break-inside: auto !important;
-                                     break-inside: auto !important;
+                                     page-break-inside: avoid !important;
+                                     break-inside: avoid !important;
                                  }
                                  
-                                 /* Protection des cellules (assouplie) */
                                  .rapport-content td, .rapport-content th {
-                                     page-break-inside: auto !important;
-                                     break-inside: auto !important;
+                                     page-break-inside: avoid !important;
+                                     break-inside: avoid !important;
                                      padding: 8px !important;
                                  }
                                  
-                                 /* Protection des blocs de vérification entiers */
+                                 /* Bloc de vérification : autoriser la coupure (tableau peut s'étendre sur plusieurs pages) */
                                  .rapport-content .verification-block {
-                                     page-break-inside: avoid !important;
-                                     break-inside: avoid !important;
+                                     page-break-inside: auto !important;
+                                     break-inside: auto !important;
                                      margin-bottom: 25px !important;
                                      padding-bottom: 10px !important;
                                  }
                                  
                                  .rapport-content .observation-block {
-                                     page-break-inside: avoid !important;
-                                     break-inside: avoid !important;
+                                     page-break-inside: auto !important;
+                                     break-inside: auto !important;
                                      margin-top: 10px !important;
                                  }
                                  
                                  .rapport-content .etape-section {
-                                     page-break-inside: avoid !important;
-                                     break-inside: avoid !important;
+                                     page-break-inside: auto !important;
+                                     break-inside: auto !important;
                                  }
                                  
-                                 /* Éviter les coupures juste après les titres, sans bloquer totalement */
+                                 /* Titres : éviter orphelines mais autoriser le tableau en dessous à se couper */
                                  .rapport-content h2 + div,
                                  .rapport-content h3 + div,
                                  .rapport-content h4 + div {
-                                     page-break-inside: avoid !important;
-                                     break-inside: avoid !important;
+                                     page-break-inside: auto !important;
+                                     break-inside: auto !important;
                                  }
                                  
-                                 /* Protection spéciale pour les éléments contenant "VÉRIFICATION" */
+                                 /* Ne pas forcer les blocs Vérification à rester ensemble (permet de couper le tableau) */
                                  .rapport-content div:contains("VÉRIFICATION"),
                                  .rapport-content *[id*="verification"],
                                  .rapport-content *[class*="verification"] {
-                                     page-break-inside: avoid !important;
-                                     break-inside: avoid !important;
+                                     page-break-inside: auto !important;
+                                     break-inside: auto !important;
                                      margin-bottom: 20px !important;
                                  }
                                  
@@ -3866,7 +3938,7 @@
                                             mode: ['avoid-all', 'css', 'legacy'],
                                             before: '.page-break-before',
                                             after: '.page-break-after',
-                                            avoid: ['h2', 'h3', 'h4', '.verification-block', '.observation-block']
+                                            avoid: ['h2', 'h3', 'h4', '.titre-etape-wrapper', '.titre-verif-wrapper']
                                         }
                                     }).from(rapport).outputPdf('blob');
 
@@ -4108,24 +4180,37 @@
                         const styleElement = document.createElement('style');
                         styleElement.id = 'pdf-export-styles';
                         styleElement.innerHTML = `
-                        /* Styles spécifiques pour l'export PDF - éviter les coupures */
+                        /* Blocs titre : jamais coupés en deux, jamais seuls en bas de page */
+                        .rapport-content .titre-etape-wrapper,
+                        .rapport-content .titre-verif-wrapper {
+                            page-break-inside: avoid !important;
+                            break-inside: avoid !important;
+                            page-break-after: avoid !important;
+                            break-after: avoid !important;
+                        }
                         .rapport-content h2, .rapport-content h3, .rapport-content h4 {
                             page-break-after: avoid !important;
                             break-after: avoid !important;
                             page-break-inside: avoid !important;
                             break-inside: avoid !important;
                         }
+                        /* Tableau collé au titre : pas de coupure entre titre et tableau */
+                        .rapport-content table.rapport-verif-table.stick-to-title,
+                        .rapport-content .titre-verif-wrapper + table {
+                            page-break-before: avoid !important;
+                            break-before: avoid !important;
+                        }
                         
-                        /* Protection renforcée des tableaux */
+                        /* Tableaux : autoriser la coupure entre pages (le tableau peut continuer page suivante) */
                         .rapport-content table {
-                            page-break-inside: avoid !important;
-                            break-inside: avoid !important;
+                            page-break-inside: auto !important;
+                            break-inside: auto !important;
                             margin-top: 10px !important;
                             margin-bottom: 15px !important;
                             border-collapse: collapse !important;
                         }
                         
-                        /* Protection des lignes de tableau */
+                        /* Chaque ligne reste entière (pas de coupure au milieu d'une ligne) */
                         .rapport-content tr {
                             page-break-inside: avoid !important;
                             break-inside: avoid !important;
@@ -4135,35 +4220,33 @@
                             break-after: avoid !important;
                         }
                         
-                        /* Protection des cellules */
                         .rapport-content td, .rapport-content th {
                             page-break-inside: avoid !important;
                             break-inside: avoid !important;
                             padding: 8px !important;
                         }
                         
-                        /* Protection des blocs de vérification entiers */
+                        /* Blocs vérification/étapes : autoriser la coupure (tableau peut s'étendre sur plusieurs pages) */
                         .rapport-content .verification-block,
                         .rapport-content div:has(table),
                         .rapport-content div:has(h4) {
-                            page-break-inside: avoid !important;
-                            break-inside: avoid !important;
+                            page-break-inside: auto !important;
+                            break-inside: auto !important;
                             margin-bottom: 25px !important;
                             padding-bottom: 10px !important;
                         }
                         
                         .rapport-content .observation-block {
-                            page-break-inside: avoid !important;
-                            break-inside: avoid !important;
+                            page-break-inside: auto !important;
+                            break-inside: auto !important;
                             margin-top: 10px !important;
                         }
                         
                         .rapport-content .etape-section {
-                            page-break-inside: avoid !important;
-                            break-inside: avoid !important;
+                            page-break-inside: auto !important;
+                            break-inside: auto !important;
                         }
                         
-                        /* Éviter les coupures après les titres */
                         .rapport-content h2 + div,
                         .rapport-content h3 + div,
                         .rapport-content h4 + div,
@@ -4173,12 +4256,11 @@
                             break-before: avoid !important;
                         }
                         
-                        /* Protection spéciale pour les éléments contenant "VÉRIFICATION" */
                         .rapport-content div:contains("VÉRIFICATION"),
                         .rapport-content *[id*="verification"],
                         .rapport-content *[class*="verification"] {
-                            page-break-inside: avoid !important;
-                            break-inside: avoid !important;
+                            page-break-inside: auto !important;
+                            break-inside: auto !important;
                             margin-bottom: 20px !important;
                         }
                         
@@ -4219,7 +4301,7 @@
                                 mode: ['avoid-all', 'css', 'legacy'],
                                 before: '.page-break-before',
                                 after: '.page-break-after',
-                                avoid: ['h2', 'h3', 'h4', '.verification-block', '.observation-block']
+                                avoid: ['h2', 'h3', 'h4', '.titre-etape-wrapper', '.titre-verif-wrapper']
                             }
                         }).from(rapport).outputPdf('blob');
 

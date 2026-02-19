@@ -180,7 +180,8 @@ class HybridDBService {
         if (!this.isConnected || !this.pgPool) {
             const initResult = await this.initialize();
             if (!initResult.success) {
-                throw new Error(`Impossible de se connecter à la base de données: ${initResult.error}`);
+                const msg = initResult.error || (initResult.reason === 'offline_mode' ? 'Mode offline actif. Utilisez la base locale.' : 'Connexion impossible.');
+                throw new Error(`Impossible de se connecter à la base de données: ${msg}`);
             }
         }
 
@@ -191,6 +192,18 @@ class HybridDBService {
             return result;
         } catch (error) {
             console.error(`[DB] Erreur de requête (mode ${this.currentMode}):`, error.message);
+
+            // Pool fermé (end) alors qu'on l'utilise encore : réinitialiser et réessayer une fois
+            const isPoolEnded = error.message && error.message.includes('pool') && error.message.includes('end');
+            if (isPoolEnded) {
+                console.warn('[DB] Pool déjà fermé, réinitialisation...');
+                this.pgPool = null;
+                this.isConnected = false;
+                const initResult = await this.initialize();
+                if (initResult.success) {
+                    return await this.query(text, params);
+                }
+            }
 
             // Si c'est une erreur de connexion, essaie de se reconnecter
             if (this.isConnectionError(error) && this.connectionRetries < this.maxRetries) {
@@ -207,7 +220,11 @@ class HybridDBService {
             throw error;
         } finally {
             if (client) {
-                client.release();
+                try {
+                    client.release();
+                } catch (releaseErr) {
+                    // Ignorer si le pool est déjà fermé
+                }
             }
         }
     }

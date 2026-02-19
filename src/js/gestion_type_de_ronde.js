@@ -21,6 +21,7 @@ let sortOrder = 'desc'; // Ordre de tri par défaut (plus récent en premier)
 let isFormSubmitting = false;
 let inputDebounceTimer = null;
 let inputProtectionInterval = null;
+let validationListenersAttached = false;
 
 document.addEventListener('DOMContentLoaded', () => {
     // Logs de debug supprimés pour éviter les re-renders
@@ -454,7 +455,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             for (const id of selectedIds) {
                 try {
-                    const result = await ipcRenderer.invoke('delete-ronde-type', { id });
+                    const result = await invoke('delete-ronde-type', { id });
                     if (result && result.success) {
                         successCount++;
                     } else {
@@ -509,7 +510,6 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
             if (nameInput) {
                 nameInput.focus();
-                nameInput.click(); // Force la sélection
             }
         }, 150);
     }
@@ -683,12 +683,10 @@ document.addEventListener('DOMContentLoaded', () => {
             
             clearTypeRondeError();
             
-            // Focus sur le premier champ avec vérification d'interactivité
+            // Focus sur le premier champ
             setTimeout(() => {
-                // ensureInputsAreActive(); // Double vérification - Désactivé
                 if (nameInput) {
                     nameInput.focus();
-                    nameInput.click(); // Force la sélection
                 }
             }, 200);
             
@@ -850,9 +848,12 @@ document.addEventListener('DOMContentLoaded', () => {
             logoInput.style.pointerEvents = 'auto';
         }
         
-        // Ajouter des événements de validation
-        nameInput.addEventListener('input', validateName);
-        fileInput.addEventListener('change', validateFile);
+        // Ajouter les événements de validation une seule fois (évite doublons et champs bloqués)
+        if (!validationListenersAttached) {
+            validationListenersAttached = true;
+            if (nameInput) nameInput.addEventListener('input', validateName);
+            if (fileInput) fileInput.addEventListener('change', validateFile);
+        }
     }
 
     // Validation du nom

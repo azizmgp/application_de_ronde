@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>File d'Attente Emails</title>
+    <title>File d'attente emails</title>
     <link rel="stylesheet" href="../assets/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="../styles/components.css">
     <style>
@@ -912,9 +912,18 @@
 
                 // Support multiple formats for rondeId
                 const rondeId = data.rondeId || data.ronde_id || data.id_lisible || data.id || 'Ronde inconnue';
-                
-                // Formatage de la date avec fuseau horaire local français
-                const date = new Date(action.created_at).toLocaleString('fr-FR', {
+
+                // Interpréter created_at en UTC (SQLite stocke en UTC sans "Z") puis afficher en heure Paris
+                const dateStr = (action.created_at || '').trim();
+                let dateObj;
+                if (!dateStr) {
+                    dateObj = new Date();
+                } else if (/Z$|[-+]\d{2}:?\d{2}$/.test(dateStr)) {
+                    dateObj = new Date(dateStr);
+                } else {
+                    dateObj = new Date(dateStr.replace(' ', 'T') + 'Z');
+                }
+                const date = dateObj.toLocaleString('fr-FR', {
                     timeZone: 'Europe/Paris',
                     year: 'numeric',
                     month: '2-digit',

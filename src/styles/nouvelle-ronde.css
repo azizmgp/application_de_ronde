@@ -81,13 +81,26 @@ body {
     gap: var(--spacing);
 }
 
-/* Champ de saisie du site */
+/* Champ de saisie du site - toujours interactif (évite blocages signalés par les utilisateurs) */
 .site-input-container {
     background: white;
     padding: 15px;
     border-radius: var(--border-radius);
     box-shadow: var(--card-shadow);
     margin-bottom: 8px;
+    position: relative;
+    z-index: 2;
+    isolation: isolate;
+}
+#site-input {
+    pointer-events: auto !important;
+    user-select: text !important;
+}
+#site-input:disabled,
+#site-input[readonly] {
+    pointer-events: auto !important;
+    user-select: text !important;
+    opacity: 1 !important;
 }
 
 .site-input-container label {

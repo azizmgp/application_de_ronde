@@ -34,6 +34,14 @@
         .fa-undo:before { content: "↩️"; }
         .fa-chevron-left:before { content: "◀"; }
         .fa-chevron-right:before { content: "▶"; }
+        /* Tri tableau */
+        .fa-sort:before { content: "⇅"; }
+        .fa-sort-up:before { content: "↑"; }
+        .fa-sort-down:before { content: "↓"; }
+        /* Stats cartes */
+        .fa-clipboard-list:before { content: "📋"; }
+        .fa-check-circle:before { content: "✓"; }
+        .fa-clock:before { content: "🕐"; }
         
         /* Styles pour le filtre unifié */
         .filters-unified {
@@ -308,15 +316,22 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0.75rem 1.5rem;
+            padding: 10px 20px;
+            min-height: 44px;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
             z-index: 1000;
+        }
+
+        .nav-title {
+            font-size: 1.05rem;
+            font-weight: 600;
         }
 
         .nav-btn {
             display: inline-flex;
             align-items: center;
-            padding: 0.5rem 1rem;
+            padding: 6px 14px;
+            font-size: 0.9rem;
             color: white;
             text-decoration: none;
             border-radius: 4px;
@@ -324,7 +339,10 @@
         }
 
         .nav-btn:hover {
-            background-color: #388E3C;
+            background-color: rgba(255,255,255,0.2);
+        }
+        .nav-btn, .nav-title, .nav-btn i, .nav-title i {
+            color: #ffffff !important;
         }
         .nav-btn i {
             margin-right: 0.5rem;
@@ -774,7 +792,15 @@
             transform: translateY(-1px);
         }
 
-        /* Barre de recherche */
+        /* Barre de recherche - ne pas dépasser le conteneur */
+        .compact-controls {
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+        .controls-row {
+            min-width: 0;
+            flex-wrap: wrap;
+        }
         .search-bar {
             display: flex;
             align-items: center;
@@ -784,6 +810,10 @@
             border: 1px solid #dee2e6;
             border-radius: 8px;
             transition: all 0.2s ease;
+            min-width: 0;
+            flex: 1;
+            max-width: 100%;
+            box-sizing: border-box;
         }
 
         .search-bar:focus-within {
@@ -794,10 +824,12 @@
         .search-bar i {
             color: #6c757d;
             font-size: 1rem;
+            flex-shrink: 0;
         }
 
         .search-bar input {
             flex: 1;
+            min-width: 0;
             border: none;
             outline: none;
             background: transparent;
@@ -1050,6 +1082,8 @@
             height: 100%;
             border-radius: 4px;
             transition: width 0.3s ease;
+            /* Couleur par défaut pour que la barre soit visible (tableau et cartes) */
+            background: #6c757d;
         }
 
         .ronde-card.ronde-terminee .progress-fill {
@@ -1058,6 +1092,14 @@
 
         .ronde-card.ronde-en-cours .progress-fill {
             background: #ffc107;
+        }
+
+        /* Barre de progression dans le tableau : toujours visible */
+        td .progress-fill {
+            background: #3498db;
+        }
+        td .progress-bar[data-complete="true"] .progress-fill {
+            background: #28a745;
         }
 
         .progress-text {
@@ -1144,9 +1186,9 @@
             Historique des rondes en cours
         </h1>
         <div class="nav-actions">
-        <a href="page_accueil.html" class="nav-btn" title="Accueil">
-            <i class="fas fa-home"></i> Accueil
-        </a>
+            <a href="page_accueil.html" class="nav-btn" title="Accueil">
+                <i class="fas fa-home"></i> Accueil
+            </a>
         </div>
     </div>
 
@@ -1155,21 +1197,21 @@
             <!-- Statistiques et filtres sur une ligne -->
             <div class="controls-row">
                 <div class="stats-mini">
-                    <div class="stat-mini">
+                    <div class="stat-mini primary">
                         <i class="fas fa-clipboard-list"></i>
                         <div class="stat-content">
                             <span class="stat-number" id="totalRondes">0</span>
                             <span class="stat-label">Total</span>
                         </div>
                     </div>
-                    <div class="stat-mini">
+                    <div class="stat-mini success">
                         <i class="fas fa-check-circle"></i>
                         <div class="stat-content">
                             <span class="stat-number" id="rondesTerminees">0</span>
                             <span class="stat-label">Terminées</span>
                         </div>
                     </div>
-                    <div class="stat-mini">
+                    <div class="stat-mini warning">
                         <i class="fas fa-clock"></i>
                         <div class="stat-content">
                             <span class="stat-number" id="rondesEnCours">0</span>

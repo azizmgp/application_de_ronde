@@ -638,6 +638,8 @@ body {
     white-space: nowrap;
     max-width: 100%;
     display: block;
+    /* Laisser les clics atteindre l'input file en dessous (évite champs "bloqués") */
+    pointer-events: none;
 }
 
 .form-actions {

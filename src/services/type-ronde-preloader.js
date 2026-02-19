@@ -1,3 +1,5 @@
+const path = require('path');
+const fs = require('fs');
 const { getOfflineDB } = require('../db/offline-db-service');
 const { getHybridDB } = require('../db/hybrid-db-service');
 const { getHybridMinio } = require('../services/hybrid-minio-service');
@@ -131,7 +133,23 @@ class TypeRondePreloader {
             // Log seulement si vraiment important
             console.log(`[PRELOAD] Type "${type.nom}" préchargé sans fichier Excel (normal si non uploadé)`);
         }
-        
+
+        // Enregistrer le fichier Excel sur le disque pour le mode offline (excel_path utilisable sans BLOB)
+        let localExcelPath = type.excel_path || type.minio_excel_key || null;
+        if (excelBuffer && excelBuffer.length > 0) {
+            const dataDir = path.join(process.cwd(), 'data', 'type_de_ronde');
+            if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+            const baseName = (type.minio_excel_key || type.excel_path || `type_${type.id}.xlsx`).replace(/[<>:"/\\|?*]/g, '_');
+            const safeName = baseName.endsWith('.xlsx') ? baseName : `${baseName}.xlsx`;
+            localExcelPath = path.join(dataDir, safeName);
+            try {
+                fs.writeFileSync(localExcelPath, excelBuffer);
+                console.log(`[PRELOAD] Fichier Excel enregistré sur disque: ${localExcelPath}`);
+            } catch (e) {
+                console.warn('[PRELOAD] Impossible d\'écrire le fichier sur disque:', e.message);
+            }
+        }
+
         // Récupérer le logo
         if (type.logo_path) {
             try {
@@ -152,7 +170,7 @@ class TypeRondePreloader {
             type.nom,
             type.description || null,
             excelBuffer, // BLOB
-            type.excel_path || type.minio_excel_key || null,
+            localExcelPath || type.excel_path || type.minio_excel_key || null,
             logoBuffer, // BLOB
             type.logo_path || null,
             type.config || null

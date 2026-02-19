@@ -2511,8 +2511,9 @@
     font-family: inherit;
     resize: vertical;
     min-height: 60px;
-    background: #f8fafc;
+    background: #fff;
     transition: all 0.2s ease;
+    cursor: text;
 }
 
 .question-observation-input:focus {
