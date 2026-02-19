@@ -180,10 +180,13 @@ let spaNavigation = {
             if (num === 0) {
                 await chargerImageEtape('planGeneralImage', 'plan_general', 0);
             } else {
-                await Promise.all([
+                const results = await Promise.all([
                     chargerImageEtape('planImage', 'plan', num),
                     chargerImageEtape('vue3dImage', 'vue_3d', num)
                 ]);
+                if (results[0] && results[1]) {
+                    appliquerAffichagePlanEquipement(results[0].hasImage, results[1].hasImage);
+                }
             }
         } catch (error) {
             console.warn('[SPA NAVIGATION] Erreur chargement images:', error);
@@ -671,9 +674,16 @@ function initializeEtapePage() {
         document.getElementById('planGeneralSection').style.display = 'none';
         document.getElementById('etapeNormaleSection').style.display = 'block';
         
-        // Charger les images de l'étape (plan détaillé et vue 3D)
-        chargerImageEtape('planImage', 'plan_detaille', etapeData.numero);
-        chargerImageEtape('vue3dImage', 'vue_3d', etapeData.numero);
+        // Charger les images de l'étape (plan détaillé et vue 3D), puis adapter l'affichage
+        const planPromise = chargerImageEtape('planImage', 'plan_detaille', etapeData.numero);
+        const equipPromise = chargerImageEtape('vue3dImage', 'vue_3d', etapeData.numero);
+        if (planPromise && equipPromise && typeof planPromise.then === 'function' && typeof equipPromise.then === 'function') {
+            Promise.all([planPromise, equipPromise]).then(function(results) {
+                appliquerAffichagePlanEquipement(results[0].hasImage, results[1].hasImage);
+            });
+        } else {
+            appliquerAffichagePlanEquipement(true, true);
+        }
     }
     
     // Marquer l'étape comme visitée
@@ -699,12 +709,37 @@ if (!getImageCache) {
     getImageCache = function(){ return { preloadTypeImages:()=>Promise.resolve(), getPlanGeneral:()=>Promise.resolve(null), getImage:()=>Promise.resolve(null) }; };
 }
 
+/** Affiche uniquement les zones Plan/Equipement qui ont une image ; celle restante prend toute la place. */
+function appliquerAffichagePlanEquipement(hasPlan, hasEquipement) {
+    const grid = document.getElementById('etapeImageGrid');
+    const planCard = document.getElementById('planCard');
+    const equipementCard = document.getElementById('equipementCard');
+    if (!grid || !planCard || !equipementCard) return;
+    grid.classList.remove('single-plan', 'single-equipement');
+    if (hasPlan && hasEquipement) {
+        planCard.style.display = '';
+        equipementCard.style.display = '';
+    } else if (hasPlan) {
+        planCard.style.display = '';
+        equipementCard.style.display = 'none';
+        grid.classList.add('single-plan');
+    } else if (hasEquipement) {
+        planCard.style.display = 'none';
+        equipementCard.style.display = '';
+        grid.classList.add('single-equipement');
+    } else {
+        planCard.style.display = '';
+        equipementCard.style.display = '';
+    }
+}
+
 // Fonction pour charger les images d'étape avec cache ultra-rapide
+// Retourne une Promise<{ hasImage: boolean }> pour plan_detaille et vue_3d (pour adapter le layout).
 function chargerImageEtape(elementId, imageType, etapeNumero) {
     const imageDiv = document.getElementById(elementId);
     if (!imageDiv) {
         console.warn(`[IMG] Élément ${elementId} non trouvé`);
-        return;
+        return Promise.resolve({ hasImage: false });
     }
     
     console.log(`[IMG DEBUG] Chargement demandé: ${elementId}, ${imageType}, étape ${etapeNumero}`);
@@ -781,6 +816,9 @@ function chargerImageEtape(elementId, imageType, etapeNumero) {
         return;
     }
     
+    let resolveEtapeImg;
+    const promiseEtape = new Promise(function(r) { resolveEtapeImg = r; });
+    
     const rondeStore = window.rondeStore;
     let etapeImage = null;
     
@@ -805,6 +843,8 @@ function chargerImageEtape(elementId, imageType, etapeNumero) {
         imageDiv.innerHTML = '';
         imageDiv.appendChild(img);
         console.log(`[STORE] Image ${imageType} de l'étape ${etapeNumero} chargée depuis le store`);
+        resolveEtapeImg({ hasImage: true });
+        return promiseEtape;
     } else {
         // 🚀 ULTRA-RAPIDE : Utiliser le cache d'images optimisé
         const typeRondeId = localStorage.getItem('rondeActuelleTypeId');
@@ -929,7 +969,9 @@ function chargerImageEtape(elementId, imageType, etapeNumero) {
                         // ignore
                     }
                 }
+                resolveEtapeImg({ hasImage: !!imageDiv.querySelector('img') });
             });
+            return promiseEtape;
         } else {
             // Définir l'icône et le titre selon le type d'image
             let iconClass = 'fas fa-image';
@@ -953,6 +995,8 @@ function chargerImageEtape(elementId, imageType, etapeNumero) {
                     <small>Aucun type de ronde sélectionné</small>
                 </div>`;
             console.warn(`[IMG] Image ${imageType} de l'étape ${etapeNumero} non trouvée et pas d'ID de type de ronde`);
+            resolveEtapeImg({ hasImage: false });
+            return promiseEtape;
         }
     }
 }

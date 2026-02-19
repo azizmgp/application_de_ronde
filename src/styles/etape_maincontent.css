@@ -66,6 +66,16 @@
     padding: 2px !important;
 }
 
+/* Une seule zone (Plan ou Equipement) affichée : elle prend toute la largeur */
+.image-grid.single-plan,
+.image-grid.single-equipement {
+    grid-template-columns: 1fr !important;
+}
+.image-grid.single-plan .image-card,
+.image-grid.single-equipement .image-card {
+    max-width: 100% !important;
+}
+
 .image-card {
     background-color: white !important;
     border-radius: 8px !important;
